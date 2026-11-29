@@ -63,7 +63,7 @@ function Home() {
   App.g = null;
   const d = Store.data, s = d.stats, today = d.daily[todayKey()];
   const el = go(`
-    <div class="home-head">${levelChip()}<span class="grow"></span>${coinsChip()}</div>
+    <div class="home-head">${levelChip()}<span class="grow"></span>${streakChip()}${coinsChip()}</div>
 
     ${grBanner()}
     ${continueStrip(['season', 'daily', 'challenge', 'party', 'duel', 'cap', 'gameday', 'drill', 'kick', 'hl'])}
@@ -567,7 +567,7 @@ function redeemCode(raw) {
 
 // ================= BOOT =================
 const ACTIONS = {
-  home: () => goTab(App.tab || 'play'), tour: () => startTour(), dailytab: () => goTab('games'), duel: () => runOr('duel', DuelStart), cap: () => runOr('cap', CapStart), binder: Cards, goals: Objectives, invite: () => InviteScreen(), grinfo: () => grInfo(), updates: () => UpdatesScreen(), market: () => TransferMarket(), tradein: () => TradeIn(), conn: () => ConnectionsGame(), help: Help, quit: () => quitDraft(), season: () => runOr('season', () => SeasonSetup('quick')), daily: () => (Runs.get('daily') ? resumeRun('daily') : openDaily()), gameday: () => runOr('gameday', GamedayStart),
+  home: () => goTab(App.tab || 'play'), streak: () => StreakSheet(), tour: () => startTour(), dailytab: () => goTab('games'), duel: () => runOr('duel', DuelStart), cap: () => runOr('cap', CapStart), binder: Cards, goals: Objectives, invite: () => InviteScreen(), grinfo: () => grInfo(), updates: () => UpdatesScreen(), market: () => TransferMarket(), tradein: () => TradeIn(), conn: () => ConnectionsGame(), help: Help, quit: () => quitDraft(), season: () => runOr('season', () => SeasonSetup('quick')), daily: () => (Runs.get('daily') ? resumeRun('daily') : openDaily()), gameday: () => runOr('gameday', GamedayStart),
   hl: () => runOr('hl', WhosBetter), friends: FriendsMenu, party: () => runOr('party', PartySetup), online: () => OnlineScreen(),
   club: () => ClubScreen(), grid: () => GridGame(), who: () => MysteryGame(), drill: () => (Runs.get('drill') ? resumeRun('drill') : DrillStart()), kick: () => runOr('kick', KickIt), packs: Packs,
 };
@@ -657,8 +657,10 @@ function start() {
     toast('That challenge link is broken');
   }
   if (q.get('room')) { App.pendingRoom = q.get('room').toUpperCase().slice(0, 5); history.replaceState(null, '', location.pathname); OnlineScreen(); if (window.__ldReady) window.__ldReady(); movedNotice(); return; }
+  Streak.visit();   // count today before the home screen draws its streak chip
   goTab('play');
   checkUpdates();
+  streakOnOpen();
   grNotice();
   inviteOnOpen();
   movedNotice();

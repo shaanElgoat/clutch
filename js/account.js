@@ -170,17 +170,17 @@ function wireAccountBox(el) {
 }
 
 // some features need an account (the Transfer Market): guests are told why and offered sign-up right there
-function requireAccount(feature, then) {
+function requireAccount(feature, then, why) {
   if (!Account.enabled()) { toast(`${feature} is coming soon`); return; }
   if (Account.user) { then(); return; }
   const back = () => goTab(App.tab || 'play');
   modal(`<div class="center"><div class="intro-ic" style="margin:0 auto 10px;background:linear-gradient(135deg,#5b8cff,#2f5ef0)">${ico('lock', 26)}</div>
     <h2 class="d">Sign in to use the ${esc(feature)}</h2>
-    <p>The ${esc(feature)} trades with real players, so you need a free account. Your current cards and coins come with you.</p></div>
+    <p>${why ? esc(why) : `The ${esc(feature)} trades with real players, so you need a free account.`} Your current cards and coins come with you.</p></div>
     <div class="actions two"><button class="btn" id="si">Sign in</button><button class="btn primary" id="su">Create account</button></div>
     <button class="btn small" data-close style="margin:8px auto 0;display:block">Not now</button>`, (bg) => {
-    $('#su', bg).addEventListener('click', () => { bg.remove(); AuthScreen({ onDone: then, onBack: back, reason: `You need an account to use the ${feature}.` }, 'up'); });
-    $('#si', bg).addEventListener('click', () => { bg.remove(); AuthScreen({ onDone: then, onBack: back, reason: `You need an account to use the ${feature}.` }, 'in'); });
+    $('#su', bg).addEventListener('click', () => { bg.remove(); AuthScreen({ onDone: then, onBack: back, reason: why || `You need an account to use the ${feature}.` }, 'up'); });
+    $('#si', bg).addEventListener('click', () => { bg.remove(); AuthScreen({ onDone: then, onBack: back, reason: why || `You need an account to use the ${feature}.` }, 'in'); });
   }, 'sheet');
 }
 // the gentle nudge: after a finished season, at most once every 3 days, never for signed-in players

@@ -64,6 +64,7 @@ function Home() {
   const d = Store.data, s = d.stats, today = d.daily[todayKey()];
   const el = go(`
     <div class="home-head">${levelChip()}<span class="grow"></span>${streakChip()}${coinsChip()}</div>
+    ${xmasBanner()}
 
     ${grBanner()}
     ${continueStrip(['season', 'daily', 'challenge', 'party', 'duel', 'cap', 'gameday', 'drill', 'kick', 'hl'])}
@@ -204,6 +205,7 @@ function soloResults(mode, r, seed, xi, choices, blind) {
         <div class="stand ${!youWin || draw ? 'first' : ''}"><div class="grow"><div class="nm">${esc(ch.n)}</div><small>${TE.verdict(theirs).title} · ${rec(theirs)} · ${stageShort(theirs)}</small></div></div></div></div>`;
   }
   if (mode === 'daily' && Board.on()) extra += '<div id="board"></div>';
+  if (mode === 'quick' && Event.live()) extra = '<div id="xmasCard"></div>' + extra;
   const head = mode === 'daily' ? `CLUTCH Daily #${dailyNumber(todayKey())}` : 'CLUTCH';
   const link = () => location.origin + location.pathname + '#c=' + b64urlEncode({ v: TE.DATA_VERSION, s: seed, n: myName() === 'You' ? 'A friend' : myName(), x: xi, c: choices, b: blind ? 1 : 0, title: TE.verdict(r).title, rec: rec(r) });
   SeasonResults(r, { title: mode === 'daily' ? 'Daily #' + dailyNumber(todayKey()) : mode === 'challenge' ? 'Challenge' : 'Season review', xi, extra, actions: [
@@ -213,6 +215,7 @@ function soloResults(mode, r, seed, xi, choices, blind) {
     { label: mode === 'daily' ? 'Play a Season' : ico('refresh', 18) + ' Play again', fn: () => SeasonSetup('quick') },
   ] });
   if (mode === 'daily') renderBoard(document.getElementById('board'), todayKey());
+  if (mode === 'quick' && Event.live()) Event.afterSeason(document.getElementById('xmasCard'), r, seed, xi, choices);
 }
 function openDaily() {
   const done = Store.data.daily[todayKey()];
@@ -365,7 +368,7 @@ function Trophies() {
 function Profile() {
   App.g = null;
   const d = Store.data, xp = d.xp, l = levelOf(xp), a = xpFor(l), b = xpFor(l + 1);
-  const sw = { day: 'linear-gradient(#3cbc55,#34ad4b)', night: 'linear-gradient(#155a3a,#0b2a1c)', snow: 'linear-gradient(#f3f8fc,#d6e4ef)', retro: 'linear-gradient(#d9822b,#b9661a)', gold: 'linear-gradient(#ffe48a,#e9b82a)' };
+  const sw = { xmas: 'repeating-linear-gradient(135deg,#1f8a4c 0 10px,#c8323b 10px 20px)', day: 'linear-gradient(#3cbc55,#34ad4b)', night: 'linear-gradient(#155a3a,#0b2a1c)', snow: 'linear-gradient(#f3f8fc,#d6e4ef)', retro: 'linear-gradient(#d9822b,#b9661a)', gold: 'linear-gradient(#ffe48a,#e9b82a)' };
   const el = go(`
     <div class="topbar"><h2 class="d grow">Me</h2>${coinsChip()}</div>
     <div class="hero-card"><div class="row">${levelChip()}<div class="grow"></div><div class="mute" style="font-weight:700;font-size:12px">${xp - a} / ${b - a} XP</div></div>
@@ -374,7 +377,7 @@ function Profile() {
     <div class="section-title">GM name</div>
     <input class="field" id="nm" maxlength="14" placeholder="Your name" value="${esc(d.name)}">
     <div class="section-title">Field</div>
-    <div class="themes">${THEMES.map((t) => `<button class="theme ${d.theme === t.id ? 'on' : ''} ${l < t.lvl ? 'lock' : ''}" data-th="${t.id}" style="background:${sw[t.id]}" title="${t.name}">${l < t.lvl ? ico('lock', 16) : d.theme === t.id ? ico('check', 18) : ''}<small>${l < t.lvl ? 'Lv ' + t.lvl : t.name.split(' ')[0]}</small></button>`).join('')}</div>
+    <div class="themes">${THEMES.filter((t) => !t.prize || d.xmasField || Event.showing()).map((t) => `<button class="theme ${d.theme === t.id ? 'on' : ''} ${l < t.lvl || (t.prize && !d.xmasField) ? 'lock' : ''}" data-th="${t.id}" style="background:${sw[t.id]}" title="${t.name}">${l < t.lvl || (t.prize && !d.xmasField) ? ico('lock', 16) : d.theme === t.id ? ico('check', 18) : ''}<small>${t.prize && !d.xmasField ? '1st prize' : l < t.lvl ? 'Lv ' + t.lvl : t.name.split(' ')[0]}</small></button>`).join('')}</div>
     <div class="section-title">Redeem a code</div>
     <div class="code-box"><input class="field grow" id="rcode" maxlength="20" placeholder="Enter code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn primary small" id="rbtn">${ico('gift', 16)} Redeem</button></div>
     <p class="mute" id="rmsg" style="font-weight:600;font-size:12.5px;margin:6px 4px 0;min-height:18px"></p>
@@ -400,6 +403,7 @@ function Profile() {
   $$('[data-tg]', el).forEach((b2) => b2.addEventListener('click', () => { const k = b2.dataset.tg; d[k] = !d[k]; b2.classList.toggle('on', d[k]); Store.save(); Sfx.tap(); }));
   $$('[data-th]', el).forEach((b2) => b2.addEventListener('click', () => {
     const t = THEMES.find((x) => x.id === b2.dataset.th);
+    if (t.prize && !d.xmasField) { toast('Win the Christmas Cup to unlock the Christmas Field'); return; }
     if (l < t.lvl) { toast(`Reach level ${t.lvl} to unlock ${t.name}`); return; }
     d.theme = t.id; Store.save(); applyTheme(); Sfx.select(); Profile();
   }));
@@ -578,7 +582,7 @@ function redeemCode(raw) {
 
 // ================= BOOT =================
 const ACTIONS = {
-  home: () => goTab(App.tab || 'play'), streak: () => StreakSheet(), tour: () => startTour(), dailytab: () => goTab('games'), duel: () => runOr('duel', DuelStart), cap: () => runOr('cap', CapStart), binder: Cards, goals: Objectives, invite: () => InviteScreen(), grinfo: () => grInfo(), updates: () => UpdatesScreen(), market: () => TransferMarket(), tradein: () => TradeIn(), conn: () => ConnectionsGame(), help: Help, quit: () => quitDraft(), season: () => runOr('season', () => SeasonSetup('quick')), daily: () => (Runs.get('daily') ? resumeRun('daily') : openDaily()), gameday: () => runOr('gameday', GamedayStart),
+  home: () => goTab(App.tab || 'play'), streak: () => StreakSheet(), xmas: () => EventScreen(), tour: () => startTour(), dailytab: () => goTab('games'), duel: () => runOr('duel', DuelStart), cap: () => runOr('cap', CapStart), binder: Cards, goals: Objectives, invite: () => InviteScreen(), grinfo: () => grInfo(), updates: () => UpdatesScreen(), market: () => TransferMarket(), tradein: () => TradeIn(), conn: () => ConnectionsGame(), help: Help, quit: () => quitDraft(), season: () => runOr('season', () => SeasonSetup('quick')), daily: () => (Runs.get('daily') ? resumeRun('daily') : openDaily()), gameday: () => runOr('gameday', GamedayStart),
   hl: () => runOr('hl', WhosBetter), friends: FriendsMenu, party: () => runOr('party', PartySetup), online: () => OnlineScreen(),
   club: () => ClubScreen(), grid: () => GridGame(), who: () => MysteryGame(), drill: () => (Runs.get('drill') ? resumeRun('drill') : DrillStart()), kick: () => runOr('kick', KickIt), packs: Packs,
 };
@@ -672,6 +676,7 @@ function start() {
   goTab('play');
   checkUpdates();
   streakOnOpen();
+  Event.onOpen();
   grNotice();
   inviteOnOpen();
   movedNotice();

@@ -53,6 +53,7 @@ const THEMES = [
   { id: 'snow', name: 'Snow Game', lvl: 5 },
   { id: 'retro', name: 'Retro Turf', lvl: 8 },
   { id: 'gold', name: 'Golden Field', lvl: 12 },
+  { id: 'xmas', name: 'Christmas Field', lvl: 1, prize: true },
 ];
 function applyTheme() { document.documentElement.dataset.field = Store.data.theme || 'day'; }
 

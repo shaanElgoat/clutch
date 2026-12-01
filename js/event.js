@@ -1,0 +1,213 @@
+'use strict';
+// THE CHRISTMAS CUP (Dec 1 - Christmas morning 2026). Every finished Season scores points (a Super Bowl is 100),
+// up to 5 scored seasons a day. Account required. A live leaderboard; prizes for the top 3 are paid automatically
+// once the event ends (the board is frozen by the database rules). Every scored season's seed, lineup and calls are
+// stored too, so the top runs can be replayed and checked before Christmas.
+const XMAS = {
+  id: 'xmas26',
+  name: 'Christmas Cup',
+  start: 1796101200000,          // Dec 1 2026, 12:00am Eastern
+  end: 1798174800000,            // Dec 25 2026, 12:00am Eastern (Christmas morning)
+  perDay: 5,
+  url: 'https://clutch-98557-default-rtdb.firebaseio.com/event/xmas26',
+  banUrl: 'https://clutch-98557-default-rtdb.firebaseio.com/config/xmas26ban.json',
+  prizes: [
+    { place: '1st', text: '5 Icon packs + the Christmas Field', packs: ['icon', 'icon', 'icon', 'icon', 'icon'], field: true },
+    { place: '2nd', text: '1 Icon pack', packs: ['icon'] },
+    { place: '3rd', text: '3 Legend packs', packs: ['leg', 'leg', 'leg'] },
+  ],
+  gift: { min: 300, packs: ['pro'], text: 'Everyone with 300+ points gets a Pro pack' },
+};
+const XMAS_STAGE = { 5: 100, 4: 60, 3: 40, 2: 25, 1: 15 };
+
+// points for one finished season
+function xmasPoints(r) {
+  const parts = [];
+  if (XMAS_STAGE[r.stage]) parts.push([r.stage === 5 ? 'Won the Super Bowl' : ['', 'Lost in the Wild Card', 'Lost in the Divisional round', 'Lost the Conference title', 'Lost the Super Bowl'][r.stage], XMAS_STAGE[r.stage]]);
+  else parts.push([`Missed the playoffs (${Math.min(10, r.w)} wins)`, Math.min(10, r.w)]);
+  if (r.perfectReg) parts.push(['17-0 regular season', 25]);
+  const cw = (r.clutch || []).filter((c) => c.win).length;
+  if (cw) parts.push([`${cw} Clutch Call${cw === 1 ? '' : 's'} won`, cw * 5]);
+  return { parts, total: parts.reduce((a, p) => a + p[1], 0) };
+}
+
+const Event = {
+  board: null, boardAt: 0, pending: null,
+  live: () => Date.now() >= XMAS.start && Date.now() < XMAS.end,
+  before: () => Date.now() < XMAS.start,
+  over: () => Date.now() >= XMAS.end,
+  showing: () => Date.now() < XMAS.end + 14 * 864e5,     // the banner stays up two weeks after for results
+  me() { return Store.data.xmas || (Store.data.xmas = { pts: 0, s: 0, best: 0, rings: 0, days: {}, scored: [] }); },
+  today() { return Event.me().days[todayKey()] || 0; },
+  left(ms) {
+    const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+    return d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m ${s % 60}s`;
+  },
+  async fetchBoard(force) {
+    if (!force && Event.board && Date.now() - Event.boardAt < 20000) return Event.board;
+    const [b, ban] = await Promise.all([
+      fetch(`${XMAS.url}/scores.json?orderBy=%22pts%22&limitToLast=200`).then((r) => (r.ok ? r.json() : null)),
+      fetch(XMAS.banUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]);
+    const rows = Object.entries(b || {}).filter(([uid]) => !(ban && ban[uid])).map(([uid, v]) => ({ uid, ...v }))
+      .sort((a, c) => (c.pts - a.pts) || ((a.t || 0) - (c.t || 0)));
+    Event.board = rows; Event.boardAt = Date.now();
+    return rows;
+  },
+  rankOf(uid) { const i = (Event.board || []).findIndex((x) => x.uid === uid); return i < 0 ? null : i + 1; },
+  // add one season to the account's total (the database checks the timing, the window and the size of the jump)
+  async submit(r, run) {
+    const u = Account.user; if (!u) throw new Error('signin');
+    const t = await Account.token(); if (!t) throw new Error('signin');
+    const p = xmasPoints(r).total;
+    const cur = await fetch(`${XMAS.url}/scores/${u.uid}.json`).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    const prev = cur || { pts: 0, s: 0, best: 0, rings: 0 };
+    const next = { n: (myName() === 'You' ? 'GM' : myName()).slice(0, 16), pts: prev.pts + p, s: prev.s + 1, best: Math.max(prev.best || 0, p), rings: (prev.rings || 0) + (r.champion ? 1 : 0), t: { '.sv': 'timestamp' } };
+    const res = await fetch(`${XMAS.url}/scores/${u.uid}.json?auth=${t}`, { method: 'PUT', body: JSON.stringify(next) });
+    if (!res.ok) { const e = new Error(res.status === 401 || res.status === 403 ? 'denied' : 'net'); throw e; }
+    fetch(`${XMAS.url}/runs/${u.uid}.json?auth=${t}`, { method: 'POST', body: JSON.stringify(Object.assign({ pts: p, st: r.stage, t: { '.sv': 'timestamp' } }, run)) }).catch(() => {});
+    const me = Event.me();
+    Object.assign(me, { pts: next.pts, s: next.s, best: next.best, rings: next.rings });
+    me.days[todayKey()] = (me.days[todayKey()] || 0) + 1;
+    me.scored.push(run.seed); if (me.scored.length > 200) me.scored.shift();
+    Store.save();
+    Track.ev('xmas_score', p);
+    Event.board = null;
+    return { p, total: next.pts };
+  },
+  // the card on the season results screen
+  afterSeason(box, r, seed, xi, choices) {
+    if (!box || !Event.live()) return;
+    const pts = xmasPoints(r), me = Event.me();
+    const draw = (body, cls) => { box.innerHTML = `<div class="xm-res ${cls || ''}"><div class="xm-res-h">${ico('gift', 18)} ${XMAS.name}</div>${body}</div>`; };
+    const lines = pts.parts.map(([k, v]) => `<div class="xm-row"><span>${esc(k)}</span><b>+${v}</b></div>`).join('');
+    if (me.scored.includes(seed)) { draw(`<p class="mute">This season already counted.</p>`); return; }
+    if (Event.today() >= XMAS.perDay) { draw(`<div class="xm-big">+${pts.total}</div>${lines}<p class="xm-note">You've used today's ${XMAS.perDay} scored seasons. <b>Come back tomorrow</b> for 5 more!</p>`, 'dim'); return; }
+    const run = { seed, xi, c: choices };
+    const go2 = async () => {
+      draw(`<div class="xm-big">+${pts.total}</div>${lines}<p class="xm-note">Adding to the leaderboard…</p>`);
+      try {
+        const res = await Event.submit(r, run);
+        await Event.fetchBoard(true).catch(() => {});
+        const rank = Event.rankOf(Account.user.uid);
+        draw(`<div class="xm-big">+${res.p}</div>${lines}<div class="xm-row tot"><span>Your total</span><b>${res.total} pts${rank ? ` · #${rank}` : ''}</b></div>
+          <p class="xm-note">${XMAS.perDay - Event.today()} scored season${XMAS.perDay - Event.today() === 1 ? '' : 's'} left today.</p><button class="btn hot" data-act="xmas" style="width:100%;margin-top:8px">${ico('trophy', 16)} See the leaderboard</button>`, 'ok');
+        if (r.champion) { confetti(1500); }
+      } catch (e) {
+        draw(`<div class="xm-big">+${pts.total}</div>${lines}<p class="xm-note">${e.message === 'denied' ? "Couldn't score this one (seasons must be at least a minute apart)." : "Couldn't reach the leaderboard. Check your internet."}</p><button class="btn" id="xmRetry" style="width:100%">Try again</button>`, 'dim');
+        const b = $('#xmRetry', box); if (b) b.addEventListener('click', go2);
+      }
+    };
+    if (!Account.user) {
+      draw(`<div class="xm-big">+${pts.total}</div>${lines}<p class="xm-note"><b>Sign in to score these points.</b> The Christmas Cup needs a free account.</p><button class="btn hot" id="xmSign" style="width:100%">Sign in & score</button>`, 'dim');
+      $('#xmSign', box).addEventListener('click', () => {
+        Event.pending = { r, run, at: Date.now() };
+        requireAccount('Christmas Cup', () => { const pd = Event.pending; Event.pending = null; if (pd && Date.now() - pd.at < 15 * 60e3) Event.lateSubmit(pd); else EventScreen(); }, 'The Christmas Cup has a live leaderboard and real prizes, so you need a free account to play.');
+      });
+      return;
+    }
+    go2();
+  },
+  async lateSubmit(pd) {
+    EventScreen();
+    try { const res = await Event.submit(pd.r, pd.run); toast(`+${res.p} Christmas Cup points!`); EventScreen(); } catch (_) { toast("Couldn't score that season"); }
+  },
+  // after the event: pay the top 3 (and the 300+ gift), once per account
+  async checkPrize() {
+    const me = Event.me();
+    if (!Event.over() || me.claimed || !Account.user) return;
+    let rows;
+    try { rows = await Event.fetchBoard(true); } catch (_) { return; }
+    const uid = Account.user.uid, rank = Event.rankOf(uid), mine = rows.find((x) => x.uid === uid);
+    const packs = [], lines = [];
+    if (rank && rank <= 3) { const pz = XMAS.prizes[rank - 1]; packs.push(...pz.packs); lines.push(`${pz.place} place: ${pz.text}`); if (pz.field) Store.data.xmasField = true; }
+    if (mine && mine.pts >= XMAS.gift.min) { packs.push(...XMAS.gift.packs); lines.push('300+ points: a Christmas Pro pack'); }
+    me.claimed = true;
+    if (!packs.length) { Store.save(); return; }
+    packs.forEach((p) => Obj.data().packs.push(p));
+    Store.save();
+    Track.ev('xmas_prize', rank || 0);
+    const show = () => {
+      if (document.querySelector('.modal-bg')) { setTimeout(show, 3000); return; }
+      confetti(2500); Sfx.trophy();
+      modal(`<div class="center"><div class="xm-pop-ic">${ico('trophy', 34)}</div><h2 class="d" style="margin:6px 0 4px">${rank && rank <= 3 ? `You finished ${XMAS.prizes[rank - 1].place}!` : 'Merry Christmas!'}</h2>
+        <p class="mute" style="font-weight:700;margin:0 0 10px">${XMAS.name} final: ${mine ? mine.pts : 0} points</p></div>
+        ${lines.map((l) => `<div class="xm-row"><span>${esc(l)}</span><b>${ico('gift', 16)}</b></div>`).join('')}
+        <p class="mute center" style="font-weight:700;font-size:13px">Your packs are in Club → Packs.${Store.data.xmasField ? ' The Christmas Field is unlocked in the Me tab!' : ''}</p>
+        <button class="btn hot big" data-close style="width:100%;margin-top:10px">Open my presents</button>`, null, 'sheet');
+    };
+    show();
+  },
+  // the first time someone opens the game during the event: a big announcement
+  onOpen() {
+    if (Event.over()) { setTimeout(() => Event.checkPrize(), 3000); return; }
+    if (!Event.live() || Store.data.xmasSeen || !Store.data.toured) return;
+    const tryShow = (n) => {
+      if (document.querySelector('.coach') || document.querySelector('.modal-bg') || App.g) { if (n < 10) setTimeout(() => tryShow(n + 1), 3000); return; }
+      Store.data.xmasSeen = true; Store.save();
+      modal(`<div class="xm-pop"><div class="xm-snow"></div><div class="xm-pop-ic">${ico('gift', 34)}</div>
+          <h2 class="d">The ${XMAS.name} is here!</h2>
+          <p>Play Seasons, rack up points, climb the leaderboard. A Super Bowl is <b>100 points</b>.</p>
+          <div class="xm-prizes">${XMAS.prizes.map((p, i) => `<div class="xm-prize p${i + 1}"><b>${p.place}</b><span>${esc(p.text)}</span></div>`).join('')}</div>
+          <p class="mute" style="font-weight:700;font-size:13px">Ends Christmas morning · ${Event.left(XMAS.end - Date.now())} left</p></div>
+        <button class="btn hot big" id="xmGo" style="width:100%">${ico('trophy', 18)} Join the Cup</button><button class="btn small" data-close style="margin:8px auto 0;display:block">Later</button>`, (bg) => {
+        $('#xmGo', bg).addEventListener('click', () => { bg.remove(); EventScreen(); });
+      }, 'sheet');
+    };
+    setTimeout(() => tryShow(0), 4500);
+  },
+};
+
+// the big festive card at the top of Home
+function xmasBanner() {
+  if (!Event.showing()) return '';
+  const me = Event.me(), now = Date.now();
+  const sub = Event.before() ? `Starts in <b>${Event.left(XMAS.start - now)}</b> · win 5 Icon packs`
+    : Event.live() ? `${me.pts ? `<b>${me.pts} pts</b> · ` : ''}${Event.left(XMAS.end - now)} left · 1st wins 5 Icon packs` : 'Final standings are in!';
+  return `<button class="xm-banner" data-act="xmas"><div class="xm-snow"></div><div class="xm-lights"></div>
+    <div class="xm-b-ic">${ico('gift', 30)}</div><div class="grow"><small>${Event.live() ? 'LIVE EVENT' : Event.before() ? 'COMING TOMORROW' : 'EVENT OVER'}</small><b>${XMAS.name}</b><span>${sub}</span></div>${ico('chevron', 20)}</button>`;
+}
+
+// the event screen: countdown, your score, prizes, scoring, leaderboard
+async function EventScreen() {
+  App.g = null;
+  const me = Event.me(), live = Event.live(), now = Date.now();
+  const el = go(`
+    <div class="topbar"><button class="icon-btn" data-act="home">${ico('back', 20)}</button><h2 class="d grow">${XMAS.name}</h2></div>
+    <div class="xm-hero"><div class="xm-snow"></div><div class="xm-lights"></div>
+      <small>${live ? 'LIVE NOW' : Event.before() ? 'STARTS DEC 1' : 'FINAL STANDINGS'}</small>
+      <h1>${XMAS.name}</h1>
+      <div class="xm-count" id="xmCount">${live ? Event.left(XMAS.end - now) + ' left' : Event.before() ? 'starts in ' + Event.left(XMAS.start - now) : 'Merry Christmas!'}</div>
+      <div class="xm-stats"><div><b>${me.pts}</b><small>your points</small></div><div><b id="xmRank">–</b><small>your rank</small></div><div><b>${Event.today()}/${XMAS.perDay}</b><small>today</small></div></div>
+      ${live ? `<button class="btn hot big" id="xmPlay" style="width:100%;margin-top:12px">${ico('play', 18)} Play a Cup season</button>` : ''}
+    </div>
+    <div class="section-title">Prizes</div>
+    <div class="xm-prizes">${XMAS.prizes.map((p, i) => `<div class="xm-prize p${i + 1}"><b>${p.place}</b><span>${esc(p.text)}</span></div>`).join('')}</div>
+    <p class="xm-gift">${ico('gift', 16)} ${esc(XMAS.gift.text)}</p>
+    <div class="section-title">Leaderboard</div>
+    <div id="xmBoard" class="xm-board"><p class="mute center" style="font-weight:700">Loading…</p></div>
+    <div class="section-title">How points work</div>
+    <div class="xm-rules">
+      ${[['Win the Super Bowl', 100], ['Lose the Super Bowl', 60], ['Lose the Conference title', 40], ['Lose in the Divisional round', 25], ['Lose in the Wild Card', 15], ['Miss the playoffs', '1 per win (max 10)'], ['Go 17-0', '+25'], ['Win a Clutch Call', '+5 each']].map(([k, v]) => `<div class="xm-row"><span>${k}</span><b>${typeof v === 'number' ? v : v}</b></div>`).join('')}
+      <p class="mute" style="font-weight:700;font-size:12.5px;margin:8px 2px 0">Play the normal Season mode. Your first ${XMAS.perDay} finished seasons each day score. You need a free account. The event ends Christmas morning and prizes arrive automatically.</p>
+    </div>`);
+  const pb = $('#xmPlay', el);
+  if (pb) pb.addEventListener('click', () => requireAccount(XMAS.name, () => (Runs.get('season') ? resumeRun('season') : SeasonSetup('quick')), 'The Christmas Cup has a live leaderboard and real prizes, so you need a free account to play.'));
+  // live countdown
+  const tick = setInterval(() => {
+    if (!el.isConnected) { clearInterval(tick); return; }
+    const c = $('#xmCount', el), n = Date.now();
+    if (c) c.textContent = Event.live() ? Event.left(XMAS.end - n) + ' left' : Event.before() ? 'starts in ' + Event.left(XMAS.start - n) : 'Merry Christmas!';
+  }, 1000);
+  try {
+    const rows = await Event.fetchBoard(true);
+    if (!el.isConnected) return;
+    const uid = Account.user && Account.user.uid, rank = uid ? Event.rankOf(uid) : null;
+    $('#xmRank', el).textContent = rank ? '#' + rank : '–';
+    const top = rows.slice(0, 50);
+    const row = (x, i) => `<div class="xm-lb ${x.uid === uid ? 'me' : ''} ${i < 3 ? 'm' + (i + 1) : ''}"><span class="xm-pos">${i < 3 ? ico('trophy', 16) : i + 1}</span><span class="grow"><b>${esc(x.n || 'GM')}</b><small>${x.s} season${x.s === 1 ? '' : 's'}${x.rings ? ` · ${x.rings} ring${x.rings === 1 ? '' : 's'}` : ''}</small></span><b class="xm-pts">${x.pts}</b></div>`;
+    $('#xmBoard', el).innerHTML = top.length ? top.map(row).join('') + (rank && rank > 50 ? `<div class="xm-lb me"><span class="xm-pos">${rank}</span><span class="grow"><b>You</b></span><b class="xm-pts">${me.pts}</b></div>` : '')
+      : `<p class="mute center" style="font-weight:700">${Event.before() ? 'The board opens Dec 1. Be the first on it!' : 'No scores yet. Be the first!'}</p>`;
+    if (rows.length) $('#xmBoard', el).insertAdjacentHTML('afterbegin', `<p class="mute" style="font-weight:700;font-size:12.5px;margin:0 2px 8px">${rows.length} GM${rows.length === 1 ? '' : 's'} competing${rank ? ` · you're #${rank}` : ''}</p>`);
+  } catch (_) { const b = $('#xmBoard', el); if (b) b.innerHTML = '<p class="mute center" style="font-weight:700">Couldn\'t load the leaderboard. Check your internet.</p>'; }
+}

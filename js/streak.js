@@ -73,7 +73,7 @@ function StreakSheet() {
     ${mile ? `<div class="stk-mile">${ico('trophy', 16)} Day ${mile}: <b>${esc(Streak.label(STREAK_MILES[mile]))}</b> <span class="mute">(${mile - n} to go)</span></div>` : ''}
     ${due ? `<button class="btn hot big" id="stkClaim" style="width:100%;margin-top:12px">Claim ${esc(Streak.label(rw))}</button>`
       : `<p class="center" style="font-weight:800;margin:12px 0 4px">Claimed today. Tomorrow: ${esc(Streak.label(Streak.reward(n + 1)))}</p><button class="btn big" data-close style="width:100%;margin-top:6px">Got it</button>`}
-    <p class="mute center" style="font-size:12px;font-weight:700;margin:8px 0 0">Miss a day and it starts over. Best: ${s.best || n} days</p>`, (bg) => {
+    <p class="mute center" style="font-size:12px;font-weight:700;margin:8px 0 0">Miss a day and it starts over. Best: ${s.best || n} day${(s.best || n) === 1 ? "" : "s"}</p>`, (bg) => {
     const b = $('#stkClaim', bg);
     if (b) b.addEventListener('click', () => {
       const got = Streak.claim(); if (!got) return;

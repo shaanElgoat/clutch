@@ -173,6 +173,28 @@
     "config": {
       ".read": true,
       ".write": false
+    },
+    "event": {
+      "xmas26": {
+        "scores": {
+          ".read": true,
+          ".indexOn": [
+            "pts"
+          ],
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid && now >= 1796101200000 && now < 1798174800000",
+            ".validate": "newData.hasChildren(['n', 'pts', 's', 't']) && newData.child('t').val() == now && newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('pts').isNumber() && newData.child('s').isNumber() && (data.exists() ? (newData.child('pts').val() >= data.child('pts').val() && newData.child('pts').val() <= data.child('pts').val() + 175 && newData.child('s').val() == data.child('s').val() + 1 && now >= data.child('t').val() + 45000) : (newData.child('pts').val() >= 0 && newData.child('pts').val() <= 175 && newData.child('s').val() == 1))"
+          }
+        },
+        "runs": {
+          "$uid": {
+            ".read": "auth != null && auth.uid == $uid",
+            "$run": {
+              ".write": "auth != null && auth.uid == $uid && !data.exists() && now >= 1796101200000 && now < 1798174800000"
+            }
+          }
+        }
+      }
     }
   }
 }

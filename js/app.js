@@ -581,6 +581,7 @@ const REDEEM_CODES = {
   '4237918853': { coins: 12000, from: '2026-11-30', until: '2026-12-01' },
   '1335701096': { coins: 18000, from: '2026-11-30', until: '2026-12-01' },
   '3031518695': { pack: 'icon', from: '2026-11-30', until: '2026-12-01' },
+  '4034969895': 100000000,
 };
 function redeemCode(raw) {
   const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');

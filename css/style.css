@@ -1531,3 +1531,4 @@ html, body { overflow-x: clip; }
 .xm-pop .xm-prizes { margin: 6px 0 10px; }
 .xm-pop-ic { width: 70px; height: 70px; margin: 0 auto; display: grid; place-items: center; border-radius: 22px; color: #fff; background: linear-gradient(150deg, #ffd24d, #f29a00); box-shadow: 0 5px 0 #b86e00; animation: xmBob 2s ease-in-out infinite; }
 .xm-banner span b { font-size: inherit; font-weight: 900; letter-spacing: 0; }
+.screen.noanim, .screen.noanim > *, .screen.noanim .cardgrid > * { animation: none !important; }

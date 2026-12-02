@@ -3,6 +3,11 @@
 // Players see the new ones once, the next time they open the game, and can scroll back through
 // them from the Me tab. Keep it SHORT: a 2-4 word title and 1-3 lines of under 10 words each.
 const UPDATES = [
+  { id: 16, date: '2026-12-01', icon: 'trophy', title: 'Rivals pays more', items: [
+    'Every Rivals win pays coins now.',
+    'Tougher teams, bigger promotion bonuses.',
+    'New Clutch Calls: Flea flicker, QB keeper and more.',
+  ] },
   { id: 15, date: '2026-12-01', icon: 'gift', title: 'The Christmas Cup', items: [
     'Score points every Season. Ring = 100.',
     '1st place wins 5 Icon packs!',

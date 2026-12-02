@@ -335,6 +335,10 @@
         { id: 'te', title: 'Find the tight end', desc: `${N('QB', 'Your QB')} works it to ${N('TE', 'the TE')}`, td: clamp(0.27 + 0.014 * ((kp.QB.r + kp.TE.r) / 2 - d), 0.08, 0.75), fg: 0 },
         { id: 'ground', title: 'Grind it out', desc: `${N('RB', 'Your RB')} behind ${N('OL', 'the line')}, kick if it stalls`, td: clamp(0.22 + 0.012 * ((kp.RB.r + kp.OL.r) / 2 - d), 0.06, 0.65), fg: 0 },
         { id: 'kick', title: 'Play for the field goal', desc: `Short passes, then ${N('K', 'your kicker')} from ${fgDist} yards`, td: 0, fg: clamp(0.66 + 0.013 * (kp.K.r - 80) - 0.008 * (fgDist - 40), 0.3, 0.95) },
+        // a trick play barely cares about ratings: the underdog's weapon against a great defense
+        { id: 'trick', title: 'Flea flicker', desc: `${N('RB', 'Your RB')} pitches it back, ${N('QB', 'your QB')} goes deep`, td: clamp(0.25 + 0.005 * ((kp.QB.r + kp.WR.r) / 2 - d), 0.15, 0.4), fg: 0 },
+        // the QB keeps it himself: all on him
+        { id: 'scramble', title: 'QB keeper', desc: `${N('QB', 'Your QB')} reads it and takes off`, td: clamp(0.2 + 0.016 * (kp.QB.r - d), 0.06, 0.7), fg: 0 },
       ];
       opts[2].fg = clamp((1 - opts[2].td) * (0.4 + 0.01 * (kp.K.r - 80)), 0, 0.6);
       opts.forEach((o) => {
@@ -351,6 +355,9 @@
       { id: 'blitz', title: 'Bring the blitz', desc: `${N('DL', 'Your DL')} and ${N('LB', 'your LB')} come after the QB`, stop: clamp(0.4 + 0.014 * ((kp.DL.r + kp.LB.r) / 2 - o2), 0.1, 0.88) },
       { id: 'cover', title: 'Lock it down', desc: `${N('CB', 'Your CB')} and ${N('S', 'your safety')} take away the deep ball`, stop: clamp(0.42 + 0.014 * ((kp.CB.r + kp.S.r) / 2 - o2), 0.1, 0.88) },
       { id: 'coach', title: 'Trust the coach', desc: `${N('HC', 'Your coach')} dials up the call`, stop: clamp(0.38 + 0.016 * (kp.HC.r - 80) + 0.006 * (me.prof.def - o2), 0.1, 0.85) },
+      // prevent: great when they need a touchdown, bad when a field goal beats you
+      { id: 'prevent', title: 'Prevent defense', desc: 'Everyone deep. Make them burn the clock', stop: clamp((m <= 3 ? 0.3 : 0.5) + 0.01 * ((kp.CB.r + kp.S.r + kp.LB.r) / 3 - o2), 0.1, 0.86) },
+      { id: 'spy', title: 'Spy the QB', desc: `${N('LB', 'Your LB')} shadows their quarterback`, stop: clamp(0.37 + 0.015 * ((kp.LB.r + kp.S.r) / 2 - o2), 0.1, 0.86) },
     ];
     const failM = m <= 3 ? m - 3 : m <= 6 ? m - 7 : 0;
     opts.forEach((o) => { o.win = o.stop + (1 - o.stop) * (failM > 0 ? 1 : failM === 0 ? pOT : 0); o.note = failM < 0 ? 'A stop wins it' : 'A stop wins · a TD forces OT'; });
@@ -365,13 +372,13 @@
       if (u < o.td) {
         // down 8: the touchdown comes with a two-point try to tie (and those 2 points really go on the board)
         pts = sc.m <= -8 ? 8 : 7;
-        text = (o.id === 'air' ? 'Dropped in the bucket. TOUCHDOWN!' : o.id === 'te' ? 'Over the middle and in. TOUCHDOWN!' : 'Pounds it in. TOUCHDOWN!') + (pts === 8 ? ' And the two-point try is good!' : '');
+        text = (o.id === 'air' ? 'Dropped in the bucket. TOUCHDOWN!' : o.id === 'te' ? 'Over the middle and in. TOUCHDOWN!' : o.id === 'trick' ? 'Flea flicker! Wide open. TOUCHDOWN!' : o.id === 'scramble' ? 'He takes off… and dives in. TOUCHDOWN!' : 'Pounds it in. TOUCHDOWN!') + (pts === 8 ? ' And the two-point try is good!' : '');
       } else if (u < o.td + o.fg) {
         pts = 3;
         text = sc.m + 3 >= 0 ? 'The kick is up… and it\'s GOOD!' : 'The kick is good… but a field goal isn\'t enough.';
-      } else text = o.id === 'kick' ? 'Wide right. No good.' : o.id === 'ground' ? 'Stuffed, and the kick misses.' : 'Incomplete. Turnover on downs.';
+      } else text = o.id === 'kick' ? 'Wide right. No good.' : o.id === 'ground' ? 'Stuffed, and the kick misses.' : o.id === 'trick' ? 'They read the trick. Picked off.' : o.id === 'scramble' ? 'Tackled short. Turnover on downs.' : 'Incomplete. Turnover on downs.';
     } else {
-      if (u < o.stop) text = o.id === 'blitz' ? 'SACK! Ball game.' : o.id === 'cover' ? 'INTERCEPTED! Ball game.' : 'Fourth-down stop. Ball game.';
+      if (u < o.stop) text = o.id === 'blitz' ? 'SACK! Ball game.' : o.id === 'cover' ? 'INTERCEPTED! Ball game.' : o.id === 'prevent' ? 'They run out of clock. Ball game.' : o.id === 'spy' ? 'The spy gets him! Ball game.' : 'Fourth-down stop. Ball game.';
       else {
         // up 8: their touchdown comes with a two-point try to tie
         theirs = sc.m <= 3 ? 3 : sc.m >= 8 ? 8 : 7;

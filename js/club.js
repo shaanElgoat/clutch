@@ -5,7 +5,12 @@ const DIV_NAMES = { 10: 'Walk-on', 9: 'Practice Squad', 8: 'Rookie', 7: 'Starter
 const divName = (d) => DIV_NAMES[d] || 'Walk-on';
 // ---- Rivals: your division carries on all month (everyone restarts in Division 10 on the 1st), but
 // you're paid every week (Monday to Sunday) for the best division you reached that week.
-const SEASON_COINS = { 1: 5000, 2: 3500, 3: 2500, 4: 1800, 5: 1200, 6: 800, 7: 500, 8: 300, 9: 150, 10: 50 };
+const SEASON_COINS = { 1: 8000, 2: 6000, 3: 4500, 4: 3200, 5: 2200, 6: 1500, 7: 1000, 8: 600, 9: 300, 10: 100 };
+// every win pays, more the higher you are; promotions pay a big bonus
+const WIN_COINS = { 10: 50, 9: 75, 8: 100, 7: 150, 6: 200, 5: 275, 4: 375, 3: 500, 2: 650, 1: 850 };
+const PROMO_COINS = { 9: 1000, 8: 1500, 7: 2200, 6: 3000, 5: 4000, 4: 5500, 3: 7500, 2: 10000, 1: 15000 };
+// a stored promotion reward is a coin amount (older saves kept a pack index 0-3)
+const rewardCoins = (v) => (v > 3 ? v : PACKS[v].cost);
 // a season is keyed by the date of its Monday, e.g. 'W2026-11-02'
 function weekStart(d) { d = d ? new Date(d) : new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
 const seasonKey = (d) => 'W' + todayKey(weekStart(d));
@@ -121,7 +126,7 @@ function ClubScreen() {
     <div class="turf club-turf" id="cf">${FIELD_LINES}${fieldSlots(c.xi, { mods })}</div>
     <p class="mute center" style="font-weight:600;font-size:12.5px;margin:8px 0 0">Tap any spot to swap in a card you own. Each ★ is +1 rating.</p>
     <div class="actions">
-      ${c.reward !== null && c.reward !== undefined ? `<button class="btn sun big" id="rwd">${ico('coin', 18)} Claim your ${PACKS[c.reward].cost.toLocaleString()} coin reward</button>` : ''}
+      ${c.reward !== null && c.reward !== undefined ? `<button class="btn sun big" id="rwd">${ico('coin', 18)} Claim your ${rewardCoins(c.reward).toLocaleString()} coin reward</button>` : ''}
       <button class="btn primary big" id="play" ${clubReady() ? '' : 'disabled'}>${ico('shield', 18)} ${!clubReady() ? `Fill all 12 spots (${filled}/12)` : c.match ? 'Rivals: finish your match' : 'Rivals'}</button>
       <div class="two"><button class="btn" id="auto">${ico('sparkle', 18)} Auto-build</button><button class="btn" id="gd" ${clubReady() ? '' : 'disabled'}>${ico('clipboard', 18)} Gameday</button></div>
       <div class="two">${filled < 12 ? `<button class="btn" data-act="packs">${ico('pack', 18)} Get cards</button>` : `<button class="btn" data-act="binder">${ico('cards', 18)} Binder</button>`}<button class="btn" id="sell">${ico('coin', 18)} Sell cards</button></div>
@@ -177,8 +182,8 @@ async function editClubSlot(i) {
 // ---- Rivals ladder: Division 10 needs 7 wins to go up, and every division above needs one more.
 // Losses never cost progress, but each division brings a tougher opponent (a better roster plus a boost).
 const RIVALS_DIV = {
-  10: { q: 0.35, boost: -1 }, 9: { q: 0.42, boost: -0.2 }, 8: { q: 0.5, boost: 0.6 }, 7: { q: 0.6, boost: 1.5 }, 6: { q: 0.7, boost: 2.4 },
-  5: { q: 0.78, boost: 3.3 }, 4: { q: 0.85, boost: 4.2 }, 3: { q: 0.9, boost: 5.1 }, 2: { q: 0.95, boost: 6 }, 1: { q: 0.99, boost: 6.9 },
+  10: { q: 0.35, boost: -1 }, 9: { q: 0.42, boost: 0.2 }, 8: { q: 0.5, boost: 1.4 }, 7: { q: 0.6, boost: 2.7 }, 6: { q: 0.7, boost: 4.0 },
+  5: { q: 0.78, boost: 5.3 }, 4: { q: 0.85, boost: 6.6 }, 3: { q: 0.9, boost: 7.9 }, 2: { q: 0.95, boost: 9.2 }, 1: { q: 0.99, boost: 10.5 },
 };
 const winsToPromote = (div) => 17 - div; // 10 -> 7, 9 -> 8, ... 2 -> 15
 // a win is +1, a loss is -1; a loss at 0 drops you a division (Division 10 is the floor).
@@ -241,11 +246,12 @@ function RivalsHub() {
     <div class="rv-soon"><div class="rv-soon-ic">${ico('globe', 22)}</div><div class="grow"><b>Online Rivals <span class="soon-tag">COMING SOON</span></b><small>Take your club up against real players' clubs, not just the CPU.</small></div></div>
 
     <div class="group-title">The ladder</div>
-    <div class="rv-ladder">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((d) => `<div class="rv-rung ${d === c.div ? 'me' : d > c.div ? 'past' : ''}"><b>${d}</b><span class="grow">${esc(divName(d))}${d === c.div ? ' <em>you</em>' : ''}</span><small>${d === 1 ? 'Top' : winsToPromote(d) + ' wins'}</small><small class="c">${ico('coin', 12)} ${SEASON_COINS[d].toLocaleString()}</small></div>`).join('')}</div>
+    <div class="rv-ladder">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((d) => `<div class="rv-rung ${d === c.div ? 'me' : d > c.div ? 'past' : ''}"><b>${d}</b><span class="grow">${esc(divName(d))}${d === c.div ? ' <em>you</em>' : ''}</span><small>${d === 1 ? 'Top' : winsToPromote(d) + ' wins'}</small><small class="c">${ico('coin', 12)} ${SEASON_COINS[d].toLocaleString()}<br><span style="opacity:.75">+${WIN_COINS[d]}/win</span></small></div>`).join('')}</div>
 
     <div class="group-title">How it works</div>
     <div class="hero-card rv-rules">
       <p><b>Win</b> +1, <b>lose</b> −1. Fill the bar to move up a division.</p>
+      <p><b>Every win pays coins</b> (50 in Division 10 up to 850 in Division 1), and every <b>promotion pays a bonus</b> up to 15,000.</p>
       <p>Lose with an empty bar and you <b>drop a division</b>. Division 10 is the floor.</p>
       <p><b>Checkpoints:</b> after a promotion you can't drop for 2–5 games (more in the lower divisions).</p>
       <p><b>Every week</b> (Sunday night) you're paid for the <b>best division</b> you reached that week.</p>
@@ -267,13 +273,14 @@ function rivalsResult(r, el) {
   const c = clubData();
   if (!c.match) return; // already counted
   c.match = null;
-  let promo = null, drop = null;
+  let promo = null, drop = null, winCoins = 0;
   const before = { div: c.div, pts: c.pts };
   const shielded = (c.safe || 0) > 0;
   c.safe = Math.max(0, (c.safe || 0) - 1); // every game uses up a protected game
   const need = divTarget(c.div);
   if (r.win) {
     c.w++; c.sw++;
+    winCoins = WIN_COINS[before.div] || 50; Store.data.coins += winCoins;
     c.pts = Math.min(need, c.pts + 1);
     if (c.div > 1 && c.pts >= need) { c.div--; c.pts = 0; promo = c.div; c.safe = SAFE_GAMES[c.div] || 2; c.top = Math.min(c.top, c.div); c.sbest = Math.min(c.sbest, c.div); }
     addXP(45 + (10 - c.div) * 5); Sfx.crowd(true); Obj.hit('rivalsw');
@@ -287,7 +294,7 @@ function rivalsResult(r, el) {
   if (promo) Track.ev('promo', 'Div ' + promo);
   if (c.div <= 5) unlock('club5');
   if (c.div <= 1) unlock('club1');
-  const reward = promo ? (promo <= 1 ? 2 : promo <= 4 ? 1 : 0) : null;
+  const reward = promo ? PROMO_COINS[promo] : null;
   if (reward !== null) c.reward = reward; // kept until opened
   Store.save();
   const t = divTarget(c.div);
@@ -297,9 +304,9 @@ function rivalsResult(r, el) {
     : shielded && before.pts === 0 ? `Checkpoint saved you: no drop.${c.safe ? ` ${c.safe} safe game${c.safe === 1 ? '' : 's'} left.` : ' Your protection has run out.'}`
     : before.pts > 0 ? `${before.pts} → ${c.pts}/${t}. ${c.pts === 0 && c.div < 10 && !c.safe ? 'Careful: lose the next one and you drop.' : "You didn't drop."}`
     : `Still in Division ${c.div}.`;
-  $('#after', el).innerHTML = `<div class="outcome ${r.win ? 'win' : 'loss'}" style="margin-top:12px"><h2>${r.win ? 'Win' : 'Loss'} ${r.us}–${r.them}</h2><p>${line}</p></div>
-    ${promo ? `<div class="upgrade" style="margin-top:12px"><b>${ico('coin', 18)} Promotion reward: ${PACKS[reward].cost.toLocaleString()} coins</b><div class="mute" style="font-weight:600;font-size:13px">Enough for a ${PACKS[reward].name} pack.</div></div>` : ''}
-    <div class="actions">${promo ? `<button class="btn primary" id="rw">${ico('coin', 18)} Claim ${PACKS[reward].cost.toLocaleString()} coins</button>` : `<button class="btn primary" id="hub">${ico('shield', 18)} Back to Rivals</button>`}<button class="btn" id="club">${ico('users', 18)} My Club</button></div>`;
+  $('#after', el).innerHTML = `<div class="outcome ${r.win ? 'win' : 'loss'}" style="margin-top:12px"><h2>${r.win ? 'Win' : 'Loss'} ${r.us}–${r.them}</h2>${winCoins ? `<p style="font-weight:900;color:var(--sun-d, #c98a00)">${ico('coin', 16)} +${winCoins.toLocaleString()} coins</p>` : ''}<p>${line}</p></div>
+    ${promo ? `<div class="upgrade" style="margin-top:12px"><b>${ico('coin', 18)} Promotion bonus: ${rewardCoins(reward).toLocaleString()} coins</b><div class="mute" style="font-weight:600;font-size:13px">Enough for a ${PACKS[reward].name} pack.</div></div>` : ''}
+    <div class="actions">${promo ? `<button class="btn primary" id="rw">${ico('coin', 18)} Claim ${rewardCoins(reward).toLocaleString()} coins</button>` : `<button class="btn primary" id="hub">${ico('shield', 18)} Back to Rivals</button>`}<button class="btn" id="club">${ico('users', 18)} My Club</button></div>`;
   if (promo) { confetti(); Sfx.trophy(); $('#rw', el).addEventListener('click', () => { openClubReward(); RivalsHub(); }); }
   const hb = $('#hub', el); if (hb) hb.addEventListener('click', RivalsHub);
   $('#club', el).addEventListener('click', () => { App.clubSeg = 'club'; goTab('club'); });
@@ -307,7 +314,7 @@ function rivalsResult(r, el) {
 function openClubReward() {
   const c = clubData();
   if (c.reward === null || c.reward === undefined) return;
-  const amt = PACKS[c.reward].cost;
+  const amt = rewardCoins(c.reward);
   c.reward = null; Store.data.coins += amt; Store.save();
   Sfx.coin(); toast(`+${amt.toLocaleString()} coins`);
   App.clubSeg = 'packs'; goTab('club');
@@ -377,7 +384,7 @@ function tradeOutcomes(tier) {
   ];
 }
 const tradeWord = (k) => (k === 'down' ? 'Drop' : k === 'same' ? 'Stay' : 'Jackpot');
-function TradeIn(sel) {
+function TradeIn(sel, keep) {
   App.g = null;
   sel = sel || [];
   const c = clubData(), inXI = new Set(c.xi.filter((x) => x !== null));
@@ -394,14 +401,20 @@ function TradeIn(sel) {
     <button class="btn hot big" id="go" ${full ? '' : 'disabled'} style="width:100%;margin:12px 0">${full ? `${ico('dice', 18)} Trade in ${TRADE_N} cards` : `Pick ${TRADE_N - sel.length} more card${TRADE_N - sel.length === 1 ? '' : 's'}`}</button>
     <div class="section-title">Your cards <small class="mute">(lineup cards can't be traded)</small></div>
     ${mine.length ? `<div class="cardgrid">${mine.slice(0, 160).map((id) => `<button class="ti-pick ${sel.includes(id) ? 'on' : ''}" data-id="${id}">${pcard(id, { stars: cardLevel(id) })}</button>`).join('')}</div>` : '<p class="mute center" style="font-weight:700">No spare cards. Open some packs first.</p>'}`);
+  // picking redraws without the entrance animation and stays where you were; after the 5th pick it glides up to the button
+  if (keep) {
+    el.classList.add('noanim');
+    window.scrollTo(0, keep.y);
+    if (full && keep.picked) setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 120);
+  }
   $('#back', el).addEventListener('click', () => { App.clubSeg = 'packs'; goTab('club'); });
   $$('[data-id]', el).forEach((b) => b.addEventListener('click', () => {
-    const id = +b.dataset.id;
-    if (sel.includes(id)) TradeIn(sel.filter((x) => x !== id));
-    else if (sel.length < TRADE_N) { Sfx.select(); TradeIn(sel.concat(id)); }
+    const id = +b.dataset.id, y = window.scrollY;
+    if (sel.includes(id)) TradeIn(sel.filter((x) => x !== id), { y });
+    else if (sel.length < TRADE_N) { Sfx.select(); TradeIn(sel.concat(id), { y, picked: true }); }
     else toast(`You've picked ${TRADE_N}. Tap one above to swap it out.`);
   }));
-  $$('[data-rm]', el).forEach((b) => b.addEventListener('click', () => TradeIn(sel.filter((x) => x !== +b.dataset.rm))));
+  $$('[data-rm]', el).forEach((b) => b.addEventListener('click', () => TradeIn(sel.filter((x) => x !== +b.dataset.rm), { y: window.scrollY })));
   $('#go', el).addEventListener('click', () => {
     if (!full) return;
     modal(`<h2 class="d">Trade in these ${TRADE_N} cards?</h2><p>They leave your binder for good. You're playing for a <b>${packName(tier)} pack</b>: ${Math.round(outs[0].p * 100)}% you drop to ${esc(outs[0].label)}, ${Math.round(outs[2].p * 100)}% you hit the jackpot.</p>

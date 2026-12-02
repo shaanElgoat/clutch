@@ -397,7 +397,29 @@ function Profile() {
   let taps = 0;
   $('#setT', el).addEventListener('click', () => { if (++taps >= 5) StatsDash(); });
   const db = $('#dash', el); if (db) db.addEventListener('click', () => StatsDash());
-  rb.addEventListener('click', () => { const r = redeemCode(ri.value); const m = $('#rmsg', el); m.textContent = r.msg; m.style.color = r.ok ? 'var(--mint)' : 'var(--red)'; if (r.ok) { ri.value = ''; Profile(); toast(r.msg); } });
+  rb.addEventListener('click', async () => {
+    const m = $('#rmsg', el), raw = ri.value;
+    const show = (r) => { m.textContent = r.msg; m.style.color = r.ok ? 'var(--mint)' : 'var(--red)'; };
+    let r = redeemCode(raw);
+    // not a promo code? it may be a friend's invite code (6 letters/numbers): both of you get 2 Pro packs
+    const c = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!r.ok && c.length === 6 && !REDEEM_CODES[String(TE.hash('clutch-code:' + c))]) {
+      const useFriend = async () => {
+        show({ ok: true, msg: 'Checking friend code…' }); m.style.color = 'var(--ink2)';
+        const fr = await Invite.claim(c);
+        if (fr.ok) { Sfx.achievement(); confetti(1200); toast(fr.msg); Profile(); return; }
+        show(fr.msg === "That code doesn't exist." ? { ok: false, msg: "That code isn't valid." } : fr);
+      };
+      if (!Account.user) {
+        requireAccount('friend codes', () => { Profile(); setTimeout(useFriend, 300); }, 'Friend codes give you and your friend 2 free Pro packs each, so you need a free account.');
+        return;
+      }
+      await useFriend();
+      return;
+    }
+    show(r);
+    if (r.ok) { ri.value = ''; Profile(); toast(r.msg); }
+  });
   ri.addEventListener('keydown', (e) => { if (e.key === 'Enter') rb.click(); });
   $('#nm', el).addEventListener('input', (e) => { d.name = e.target.value.slice(0, 14); Store.save(); });
   $$('[data-tg]', el).forEach((b2) => b2.addEventListener('click', () => { const k = b2.dataset.tg; d[k] = !d[k]; b2.classList.toggle('on', d[k]); Store.save(); Sfx.tap(); }));

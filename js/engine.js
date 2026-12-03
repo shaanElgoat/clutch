@@ -62,7 +62,7 @@
     to.players.push(p.id); p.team = to.team; p.sq = to.id; resort(to);
   });
   Object.entries(DATA.CURRENT_ADDS || {}).forEach(([code, roster]) => {
-    const sq = curSquad(code);
+    const sq = curSquad(code.split('#')[0]);
     if (!sq) throw new Error('bad team: ' + code);
     String(roster).split('|').forEach((s) => {
       const m = /^(.*) (QB|RB|WR|TE|OL|DL|LB|CB|S|K|HC) (\d+)$/.exec(s.trim());

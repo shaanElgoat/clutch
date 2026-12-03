@@ -305,7 +305,7 @@ function rivalsResult(r, el) {
     : before.pts > 0 ? `${before.pts} → ${c.pts}/${t}. ${c.pts === 0 && c.div < 10 && !c.safe ? 'Careful: lose the next one and you drop.' : "You didn't drop."}`
     : `Still in Division ${c.div}.`;
   $('#after', el).innerHTML = `<div class="outcome ${r.win ? 'win' : 'loss'}" style="margin-top:12px"><h2>${r.win ? 'Win' : 'Loss'} ${r.us}–${r.them}</h2>${winCoins ? `<p style="font-weight:900;color:var(--sun-d, #c98a00)">${ico('coin', 16)} +${winCoins.toLocaleString()} coins</p>` : ''}<p>${line}</p></div>
-    ${promo ? `<div class="upgrade" style="margin-top:12px"><b>${ico('coin', 18)} Promotion bonus: ${rewardCoins(reward).toLocaleString()} coins</b><div class="mute" style="font-weight:600;font-size:13px">Enough for a ${PACKS[reward].name} pack.</div></div>` : ''}
+    ${promo ? `<div class="upgrade" style="margin-top:12px"><b>${ico('coin', 18)} Promotion bonus: ${rewardCoins(reward).toLocaleString()} coins</b><div class="mute" style="font-weight:600;font-size:13px">Enough for ${(() => { const pk = PACKS.filter((p) => p.cost <= rewardCoins(reward)).pop(); const n = Math.floor(rewardCoins(reward) / pk.cost); return n > 1 ? n + " " + pk.name + " packs" : "a " + pk.name + " pack"; })()}.</div></div>` : ''}
     <div class="actions">${promo ? `<button class="btn primary" id="rw">${ico('coin', 18)} Claim ${rewardCoins(reward).toLocaleString()} coins</button>` : `<button class="btn primary" id="hub">${ico('shield', 18)} Back to Rivals</button>`}<button class="btn" id="club">${ico('users', 18)} My Club</button></div>`;
   if (promo) { confetti(); Sfx.trophy(); $('#rw', el).addEventListener('click', () => { openClubReward(); RivalsHub(); }); }
   const hb = $('#hub', el); if (hb) hb.addEventListener('click', RivalsHub);

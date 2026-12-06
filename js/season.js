@@ -321,7 +321,7 @@ async function shareImage(r, xi, label) {
   TE.LINEUP.forEach((s, i) => {
     const pid = xi[i]; if (pid === null) return;
     const p = TE.PLAYERS[pid], team = TE.DATA.TEAMS[p.team];
-    const rt = p.r - (TE.fitPenalty(p.pos, s.pos) || 0);
+    const rt = p.r;
     const X = px + (s.x / 100) * pw, Y = py + (s.y / 100) * ph, cw = 124, chh = 168;
     x.save(); x.shadowColor = 'rgba(0,0,0,.28)'; x.shadowBlur = 18; x.shadowOffsetY = 8;
     x.fillStyle = '#fff'; rr(x, X - cw / 2, Y - chh / 2, cw, chh, 16); x.fill(); x.restore();

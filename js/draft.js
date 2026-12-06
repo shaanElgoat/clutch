@@ -19,7 +19,7 @@ function fieldSlots(xi, opts) {
   return TE.LINEUP.map((s, i) => {
     const pid = xi[i], t = opts.targets && opts.targets[i];
     const inner = pid !== null && pid !== undefined ? pcard(pid, { slotPos: s.pos, blind: opts.blind, mods: opts.mods }) : `<div class="empty">${s.label}</div>`;
-    return `<div class="slot ${t ? 'target' : ''} ${t && t.best ? 'best' : ''} ${opts.placed === i ? 'placed' : ''}" data-slot="${i}" style="left:${s.x}%;top:${s.y}%">${inner}${t && !t.pen ? '<span class="pen ok">✓</span>' : ''}</div>`;
+    return `<div class="slot ${t ? 'target' : ''} ${t && t.best ? 'best' : ''} ${opts.placed === i ? 'placed' : ''}" data-slot="${i}" style="left:${s.x}%;top:${s.y}%">${inner}${t && (t.rt != null || !t.pen) ? `<span class="pen ${t.pen ? '' : 'ok'}">${t.rt != null ? t.rt : '✓'}</span>` : ''}</div>`;
   }).join('');
 }
 const miniField = (xi, mods) => `<div class="turf mini-turf">${FIELD_LINES}${fieldSlots(xi, { mods })}</div>`;
@@ -89,7 +89,7 @@ function renderField() {
   const g = App.g, st = g.st, m = st.managers[g.view];
   const cm = st.done ? -1 : TE.currentManager(st);
   const targets = {};
-  if (g.sel !== null && g.view === cm && canAct()) TE.openSlotsFor(g.sel, m.xi, st.replace).forEach((o, k) => { targets[o.slot] = { pen: o.pen, best: k === 0 }; });
+  if (g.sel !== null && g.view === cm && canAct()) TE.openSlotsFor(g.sel, m.xi, st.replace).forEach((o, k) => { targets[o.slot] = { pen: o.pen, best: k === 0, rt: st.blind ? null : TE.PLAYERS[g.sel].r - o.pen + ((g.cfg.mods && g.cfg.mods[g.sel]) || 0) }; });
   $('#dField').innerHTML = FIELD_LINES + fieldSlots(m.xi, { blind: st.blind, targets, mods: g.cfg.mods, placed: g.lastPlaced && g.lastPlaced.mi === g.view ? g.lastPlaced.slot : -1 });
   g.lastPlaced = null;
   $$('#dField .slot.target').forEach((el) => el.addEventListener('click', () => doPick(g.sel, +el.dataset.slot)));

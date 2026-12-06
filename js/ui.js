@@ -367,7 +367,7 @@ function pcard(pid, opts) {
   const p = TE.PLAYERS[pid], team = TE.DATA.TEAMS[p.team];
   const pen = opts.slotPos ? TE.fitPenalty(p.pos, opts.slotPos) || 0 : 0;
   const mod = opts.mods && opts.mods[pid] ? opts.mods[pid] : 0;
-  const r = p.r + mod; // the card always shows the real rating; the fit penalty is shown in the note under the field
+  const r = p.r - pen + mod; // out of position: the card shows the rating he actually plays at
   const hide = opts.blind || opts.hideRating;
   const tier = hide ? 'hidden' : tierOf(r);
   const light = lightColor(team.c1);

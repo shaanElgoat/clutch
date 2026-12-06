@@ -19,7 +19,7 @@ function fieldSlots(xi, opts) {
   return TE.LINEUP.map((s, i) => {
     const pid = xi[i], t = opts.targets && opts.targets[i];
     const inner = pid !== null && pid !== undefined ? pcard(pid, { slotPos: s.pos, blind: opts.blind, mods: opts.mods }) : `<div class="empty">${s.label}</div>`;
-    return `<div class="slot ${t ? 'target' : ''} ${t && t.best ? 'best' : ''} ${opts.placed === i ? 'placed' : ''}" data-slot="${i}" style="left:${s.x}%;top:${s.y}%">${inner}${t ? `<span class="pen ${t.pen ? '' : 'ok'}">${t.pen ? '−' + t.pen : '✓'}</span>` : ''}</div>`;
+    return `<div class="slot ${t ? 'target' : ''} ${t && t.best ? 'best' : ''} ${opts.placed === i ? 'placed' : ''}" data-slot="${i}" style="left:${s.x}%;top:${s.y}%">${inner}${t && !t.pen ? '<span class="pen ok">✓</span>' : ''}</div>`;
   }).join('');
 }
 const miniField = (xi, mods) => `<div class="turf mini-turf">${FIELD_LINES}${fieldSlots(xi, { mods })}</div>`;

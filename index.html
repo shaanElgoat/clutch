@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<!-- Google AdSense: site verification + the ad script (in-game ads stay off until ADS_PROVIDER is set in js/ads.js) -->
+<!-- Google AdSense: site verification only. The game screens never load the ad script; only the guide pages
+     (built by tools/make_pages.py) do. In-game ad breaks load it from js/ads.js once H5 Games Ads is approved. -->
 <meta name="google-adsense-account" content="ca-pub-9444873763818491">
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9444873763818491" crossorigin="anonymous"></script>
 <title>CLUTCH · Football Draft</title>
 <meta name="description" content="Spin an NFL team, draft from its 2026 roster, watch your season live and make the clutch call. Can you go perfect?">
 <meta name="theme-color" content="#ffffff">
@@ -81,7 +81,11 @@
   setTimeout(function () { ready = true; window.__cssOk = 1; finish(); }, 8000);
 })();
 </script>
-<div id="app"></div>
+<div id="app"><main class="site-intro" style="max-width:720px;margin:0 auto;padding:24px 16px;font-family:system-ui,sans-serif;color:#0b1020">
+  <h1>CLUTCH: the free football draft game</h1>
+  <p>Spin an NFL team, draft a 12-man squad from its 2026 roster, then watch your season play out live. When a big game is close at the two-minute warning, you make the Clutch Call. Play free in your browser, no download needed.</p>
+  <p>Learn the game: <a href="/how-to-play">How to play</a> · <a href="/game-modes">Game modes</a> · <a href="/positions">Positions</a> · <a href="/clutch-calls">Clutch Calls</a> · <a href="/rivals">Rivals</a> · <a href="/packs">Packs and coins</a> · <a href="/ratings-update-december-2026">December ratings update</a> · <a href="/whats-new">What's new</a> · <a href="/faq">FAQ</a> · <a href="/about">About</a> · <a href="/privacy.html">Privacy</a></p>
+</main></div>
 <script src="js/data.js" onload="__ldTick()"></script>
 <script src="js/engine.js" onload="__ldTick()"></script>
 <script src="js/gameday.js" onload="__ldTick()"></script>

@@ -78,7 +78,9 @@ function Home() {
       ${lrow({ attr: 'data-act="daily"', col: 'sun', ic: 'calendar', t: 'Daily Draft', sub: today ? esc(today.title + ' · ' + today.rec + (today.rank ? ` · #${today.rank} of ${today.of}` : '')) : 'Same spins for everyone today', meta: today ? 'Done' : 'New', hot: !today })}
       ${lrow({ attr: 'data-act="friends"', col: 'ink', ic: 'users', t: 'Play with friends', sub: 'Online room or pass &amp; play' })}
       ${lrow({ attr: 'data-act="invite"', col: 'mint', ic: 'gift', t: 'Invite friends', sub: 'You both get 2 free Pro packs', meta: 'Free', hot: true })}
-    </div>`, 'has-tabs');
+    </div>
+    <div class="home-guides"><b>Guides &amp; news</b><p>New to CLUTCH or chasing 17-0? Read up on the game.</p>
+      <div>${[['how-to-play', 'How to play'], ['positions', 'Positions'], ['clutch-calls', 'Clutch Calls'], ['rivals', 'Rivals'], ['packs', 'Packs'], ['ratings-update-december-2026', 'Ratings update'], ['whats-new', "What's new"], ['faq', 'FAQ'], ['about', 'About'], ['privacy.html', 'Privacy']].map(([u, t]) => `<a href="/${u}" target="_blank" rel="noopener">${t}</a>`).join('')}</div></div>`, 'has-tabs');
   tabbar('play');
   if (!d.toured) { d.seenHelp = true; Store.save(); setTimeout(() => { if (!Store.data.toured && !document.querySelector('.coach')) startTour(); }, 900); }
   return el;

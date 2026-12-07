@@ -1532,3 +1532,8 @@ html, body { overflow-x: clip; }
 .xm-pop-ic { width: 70px; height: 70px; margin: 0 auto; display: grid; place-items: center; border-radius: 22px; color: #fff; background: linear-gradient(150deg, #ffd24d, #f29a00); box-shadow: 0 5px 0 #b86e00; animation: xmBob 2s ease-in-out infinite; }
 .xm-banner span b { font-size: inherit; font-weight: 900; letter-spacing: 0; }
 .screen.noanim, .screen.noanim > *, .screen.noanim .cardgrid > * { animation: none !important; }
+/* home: links to the guide pages */
+.home-guides { margin: 22px 2px 8px; padding: 14px 16px; border-radius: 18px; background: #fff; border: 1px solid #e3e7f0; }
+.home-guides b { font-size: 15px; } .home-guides p { margin: 2px 0 10px; font-size: 13px; font-weight: 600; color: #6b7390; }
+.home-guides div { display: flex; flex-wrap: wrap; gap: 6px; }
+.home-guides a { font-size: 12.5px; font-weight: 700; color: #2f5ef0; background: #eef2ff; padding: 5px 10px; border-radius: 999px; text-decoration: none; }

@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /tools/
+Disallow: /test/
+
+Sitemap: https://clutchgame.app/sitemap.xml

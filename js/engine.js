@@ -331,14 +331,14 @@
     if (m <= 0) {
       const d = opp.prof.def;
       const opts = [
-        { id: 'air', title: 'Air it out', desc: `${N('QB', 'Your QB')} goes deep to ${N('WR', 'your WR')}`, td: clamp(0.3 + 0.014 * ((kp.QB.r + kp.WR.r) / 2 - d), 0.08, 0.8), fg: 0 },
-        { id: 'te', title: 'Find the tight end', desc: `${N('QB', 'Your QB')} works it to ${N('TE', 'the TE')}`, td: clamp(0.27 + 0.014 * ((kp.QB.r + kp.TE.r) / 2 - d), 0.08, 0.75), fg: 0 },
-        { id: 'ground', title: 'Grind it out', desc: `${N('RB', 'Your RB')} behind ${N('OL', 'the line')}, kick if it stalls`, td: clamp(0.22 + 0.012 * ((kp.RB.r + kp.OL.r) / 2 - d), 0.06, 0.65), fg: 0 },
+        { id: 'air', title: 'Air it out', desc: `${N('QB', 'Your QB')} goes deep to ${N('WR', 'your WR')}`, tdText: `${N('QB', 'The QB')} hits ${N('WR', 'his receiver')} deep for the TD`, td: clamp(0.3 + 0.014 * ((kp.QB.r + kp.WR.r) / 2 - d), 0.08, 0.8), fg: 0 },
+        { id: 'te', title: 'Find the tight end', desc: `${N('QB', 'Your QB')} works it to ${N('TE', 'the TE')}`, tdText: `${N('QB', 'The QB')} finds ${N('TE', 'the tight end')} for the TD`, td: clamp(0.27 + 0.014 * ((kp.QB.r + kp.TE.r) / 2 - d), 0.08, 0.75), fg: 0 },
+        { id: 'ground', title: 'Grind it out', desc: `${N('RB', 'Your RB')} behind ${N('OL', 'the line')}, kick if it stalls`, tdText: `${N('RB', 'The RB')} grinds it in for the TD`, td: clamp(0.22 + 0.012 * ((kp.RB.r + kp.OL.r) / 2 - d), 0.06, 0.65), fg: 0 },
         { id: 'kick', title: 'Play for the field goal', desc: `Short passes, then ${N('K', 'your kicker')} from ${fgDist} yards`, td: 0, fg: clamp(0.66 + 0.013 * (kp.K.r - 80) - 0.008 * (fgDist - 40), 0.3, 0.95) },
         // a trick play barely cares about ratings: the underdog's weapon against a great defense
-        { id: 'trick', title: 'Flea flicker', desc: `${N('RB', 'Your RB')} pitches it back, ${N('QB', 'your QB')} goes deep`, td: clamp(0.25 + 0.005 * ((kp.QB.r + kp.WR.r) / 2 - d), 0.15, 0.4), fg: 0 },
+        { id: 'trick', title: 'Flea flicker', desc: `${N('RB', 'Your RB')} pitches it back, ${N('QB', 'your QB')} goes deep`, tdText: `Flea flicker! ${N('QB', 'The QB')} to ${N('WR', 'his receiver')}, TD`, td: clamp(0.25 + 0.005 * ((kp.QB.r + kp.WR.r) / 2 - d), 0.15, 0.4), fg: 0 },
         // the QB keeps it himself: all on him
-        { id: 'scramble', title: 'QB keeper', desc: `${N('QB', 'Your QB')} reads it and takes off`, td: clamp(0.2 + 0.016 * (kp.QB.r - d), 0.06, 0.7), fg: 0 },
+        { id: 'scramble', title: 'QB keeper', desc: `${N('QB', 'Your QB')} reads it and takes off`, tdText: `${N('QB', 'The QB')} keeps it and dives in for the TD`, td: clamp(0.2 + 0.016 * (kp.QB.r - d), 0.06, 0.7), fg: 0 },
       ];
       opts[2].fg = clamp((1 - opts[2].td) * (0.4 + 0.01 * (kp.K.r - 80)), 0, 0.6);
       opts.forEach((o) => {
@@ -423,7 +423,8 @@
       if (choice === undefined) return { pending: sc };
       const res = resolveClutch(sc, choice, uClutch, u2);
       sa += res.pts; sb += res.theirs; q[3][0] += res.pts; q[3][1] += res.theirs;
-      if (res.pts) ev.push({ t: 3594, s: 0, pts: res.pts });
+      const opt = sc.options.find((o) => o.id === choice);
+      if (res.pts) ev.push(Object.assign({ t: 3594, s: 0, pts: res.pts }, res.pts >= 6 && opt && opt.tdText ? { txt: opt.tdText + (res.pts === 8 ? ', plus the two-point try' : '') } : {}));
       if (res.theirs) ev.push({ t: 3594, s: 1, pts: res.theirs });
       if (res.ot) { const add = r4 < 0.6 ? 3 : 6; if (res.win) sa += add; else sb += add; ev.push({ t: 3600 + 260, s: res.win ? 0 : 1, pts: add }); }
       return { a: sa, b: sb, q, ev, ot: res.ot, clutch: { text: sc.text, choice, result: res.text, win: res.win, title: sc.options.find((o) => o.id === choice).title } };

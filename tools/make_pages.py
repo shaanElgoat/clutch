@@ -298,8 +298,9 @@ P['ratings-update-december-2026'] = ('CLUTCH ratings update, December 2026: bigg
 
 # ---------------------------------------------------------------------------------------------- what's new
 UPD = [
+    ('December 7, 2026', 'A bigger Christmas Cup', ['Fifteen scored seasons a day instead of five.', 'Bigger prizes: first place now wins 10 Icon packs, 50,000 coins and the Christmas Field, and second and third win Icon packs and coins too.', 'Fourth and fifth place now win prizes as well.']),
     ('December 1, 2026', 'Rivals pays more', ['Every Rivals win now pays coins.', 'Tougher opponents and bigger promotion bonuses in every division.', 'New Clutch Calls: the Flea flicker, QB keeper, Prevent defense and Spy the QB.']),
-    ('December 1, 2026', 'The Christmas Cup', ['A holiday event: every finished Season scores points, and a Super Bowl is worth 100.', 'The top three players win Icon and Legend packs, and first place unlocks the Christmas Field.', 'The event ends on Christmas morning.']),
+    ('December 1, 2026', 'The Christmas Cup', ['A holiday event: every finished Season scores points, and a Super Bowl is worth 100.', 'The top players win Icon and Legend packs, and first place unlocks the Christmas Field.', 'The event ends on Christmas morning.']),
     ('November 28, 2026', 'Daily streak', ['Play every day for growing rewards.', 'Day 7 pays a free Pro pack and day 30 a free Icon pack.']),
     ('November 24, 2026', 'A new home: clutchgame.app', ['CLUTCH moved to its own address. Progress moved over automatically.']),
     ('November 20, 2026', 'Tournaments', ['Up to eight friends draft at the same time, then play a bracket of live games. The best draft gets the top seed.']),

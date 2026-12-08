@@ -1,6 +1,6 @@
 'use strict';
 // THE CHRISTMAS CUP (Dec 1 - Christmas morning 2026). Every finished Season scores points (a Super Bowl is 100),
-// up to 5 scored seasons a day. Account required. A live leaderboard; prizes for the top 3 are paid automatically
+// up to 15 scored seasons a day. Account required. A live leaderboard; prizes for the top 5 are paid automatically
 // once the event ends (the board is frozen by the database rules). Every scored season's seed, lineup and calls are
 // stored too, so the top runs can be replayed and checked before Christmas.
 const XMAS = {
@@ -8,13 +8,15 @@ const XMAS = {
   name: 'Christmas Cup',
   start: 1796101200000,          // Dec 1 2026, 12:00am Eastern
   end: 1798174800000,            // Dec 25 2026, 12:00am Eastern (Christmas morning)
-  perDay: 5,
+  perDay: 15,
   url: 'https://clutch-98557-default-rtdb.firebaseio.com/event/xmas26',
   banUrl: 'https://clutch-98557-default-rtdb.firebaseio.com/config/xmas26ban.json',
   prizes: [
-    { place: '1st', text: '5 Icon packs + the Christmas Field', packs: ['icon', 'icon', 'icon', 'icon', 'icon'], field: true },
-    { place: '2nd', text: '1 Icon pack', packs: ['icon'] },
-    { place: '3rd', text: '3 Legend packs', packs: ['leg', 'leg', 'leg'] },
+    { place: '1st', text: '10 Icon packs + 50,000 coins + the Christmas Field', packs: Array(10).fill('icon'), coins: 50000, field: true },
+    { place: '2nd', text: '6 Icon packs + 25,000 coins', packs: Array(6).fill('icon'), coins: 25000 },
+    { place: '3rd', text: '4 Icon packs + 15,000 coins', packs: Array(4).fill('icon'), coins: 15000 },
+    { place: '4th', text: '2 Icon packs + 5,000 coins', packs: ['icon', 'icon'], coins: 5000 },
+    { place: '5th', text: '1 Icon pack + 3 Legend packs', packs: ['icon', 'leg', 'leg', 'leg'] },
   ],
   gift: { min: 300, packs: ['pro'], text: 'Everyone with 300+ points gets a Pro pack' },
 };
@@ -111,7 +113,7 @@ const Event = {
     const draw = (body, cls) => { box.innerHTML = `<div class="xm-res ${cls || ''}"><div class="xm-res-h">${ico('gift', 18)} ${XMAS.name}</div>${body}</div>`; };
     const lines = pts.parts.map(([k, v]) => `<div class="xm-row"><span>${esc(k)}</span><b>+${v}</b></div>`).join('');
     if (me.scored.includes(seed)) { draw(`<p class="mute">This season already counted.</p>`); return; }
-    if (Event.today() >= XMAS.perDay) { draw(`<div class="xm-big">+${pts.total}</div>${lines}<p class="xm-note">You've used today's ${XMAS.perDay} scored seasons. <b>Come back tomorrow</b> for 5 more!</p>`, 'dim'); return; }
+    if (Event.today() >= XMAS.perDay) { draw(`<div class="xm-big">+${pts.total}</div>${lines}<p class="xm-note">You've used today's ${XMAS.perDay} scored seasons. <b>Come back tomorrow</b> for ${XMAS.perDay} more!</p>`, 'dim'); return; }
     const run = { seed, xi, c: choices };
     const go2 = async () => {
       draw(`<div class="xm-big">+${pts.total}</div>${lines}<p class="xm-note">Adding to the leaderboard…</p>`);
@@ -144,7 +146,7 @@ const Event = {
     EventScreen();
     try { const res = await Event.submit(pd.r, pd.run); toast(`+${res.p} Christmas Cup points!`); EventScreen(); } catch (_) { Event.queue(pd.r, pd.run); toast('Points saved! They will be added automatically.'); setTimeout(() => Event.flush(), 50000); }
   },
-  // after the event: pay the top 3 (and the 300+ gift), once per account
+  // after the event: pay the top 5 (and the 300+ gift), once per account
   async checkPrize() {
     const me = Event.me();
     if (!Event.over() || me.claimed || !Account.user) return;
@@ -152,7 +154,8 @@ const Event = {
     try { rows = await Event.fetchBoard(true); } catch (_) { return; }
     const uid = Account.user.uid, rank = Event.rankOf(uid), mine = rows.find((x) => x.uid === uid);
     const packs = [], lines = [];
-    if (rank && rank <= 3) { const pz = XMAS.prizes[rank - 1]; packs.push(...pz.packs); lines.push(`${pz.place} place: ${pz.text}`); if (pz.field) Store.data.xmasField = true; }
+    const pz = rank && XMAS.prizes[rank - 1];
+    if (pz) { packs.push(...pz.packs); lines.push(`${pz.place} place: ${pz.text}`); if (pz.field) Store.data.xmasField = true; if (pz.coins) Store.data.coins += pz.coins; }
     if (mine && mine.pts >= XMAS.gift.min) { packs.push(...XMAS.gift.packs); lines.push('300+ points: a Christmas Pro pack'); }
     me.claimed = true;
     if (!packs.length) { Store.save(); return; }
@@ -162,7 +165,7 @@ const Event = {
     const show = () => {
       if (document.querySelector('.modal-bg')) { setTimeout(show, 3000); return; }
       confetti(2500); Sfx.trophy();
-      modal(`<div class="center"><div class="xm-pop-ic">${ico('trophy', 34)}</div><h2 class="d" style="margin:6px 0 4px">${rank && rank <= 3 ? `You finished ${XMAS.prizes[rank - 1].place}!` : 'Merry Christmas!'}</h2>
+      modal(`<div class="center"><div class="xm-pop-ic">${ico('trophy', 34)}</div><h2 class="d" style="margin:6px 0 4px">${pz ? `You finished ${pz.place}!` : 'Merry Christmas!'}</h2>
         <p class="mute" style="font-weight:700;margin:0 0 10px">${XMAS.name} final: ${mine ? mine.pts : 0} points</p></div>
         ${lines.map((l) => `<div class="xm-row"><span>${esc(l)}</span><b>${ico('gift', 16)}</b></div>`).join('')}
         <p class="mute center" style="font-weight:700;font-size:13px">Your packs are in Club → Packs.${Store.data.xmasField ? ' The Christmas Field is unlocked in the Me tab!' : ''}</p>
@@ -195,8 +198,8 @@ const Event = {
 function xmasBanner() {
   if (!Event.showing()) return '';
   const me = Event.me(), now = Date.now();
-  const sub = Event.before() ? `Starts in <b>${Event.left(XMAS.start - now)}</b> · win 5 Icon packs`
-    : Event.live() ? `${me.pts ? `<b>${me.pts} pts</b> · ` : ''}${Event.left(XMAS.end - now)} left · 1st wins 5 Icon packs` : 'Final standings are in!';
+  const sub = Event.before() ? `Starts in <b>${Event.left(XMAS.start - now)}</b> · 1st wins 10 Icon packs`
+    : Event.live() ? `${me.pts ? `<b>${me.pts} pts</b> · ` : ''}${Event.left(XMAS.end - now)} left · 1st wins 10 Icon packs` : 'Final standings are in!';
   return `<button class="xm-banner" data-act="xmas"><div class="xm-snow"></div><div class="xm-lights"></div>
     <div class="xm-b-ic">${ico('gift', 30)}</div><div class="grow"><small>${Event.live() ? 'LIVE EVENT' : Event.before() ? 'COMING TOMORROW' : 'EVENT OVER'}</small><b>${XMAS.name}</b><span>${sub}</span></div>${ico('chevron', 20)}</button>`;
 }

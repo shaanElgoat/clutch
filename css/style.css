@@ -1493,7 +1493,10 @@ html, body { overflow-x: clip; }
 .xm-stats div { padding: 10px 4px; border-radius: 16px; background: rgba(255,255,255,.16); }
 .xm-stats b { display: block; font-size: 22px; font-weight: 900; }
 .xm-stats small { font-size: 10.5px; letter-spacing: .04em; color: #fff; opacity: .85; font-weight: 800; }
-.xm-prizes { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 8px; align-items: end; margin: 8px 0; }
+.xm-prizes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; align-items: end; margin: 8px 0; }
+.xm-prize.p1, .xm-prize.p2, .xm-prize.p3 { grid-column: span 2; }
+.xm-prize.p4, .xm-prize.p5 { grid-column: span 3; padding: 9px 8px; flex-direction: row; justify-content: center; align-items: center; gap: 8px; background: linear-gradient(160deg, #3d7bff, #2a4fd6); box-shadow: 0 4px 0 #1d3aa8; }
+.xm-prize.p4 b, .xm-prize.p5 b { font-size: 16px; }
 .xm-prize { display: flex; flex-direction: column; gap: 4px; padding: 14px 8px; border-radius: 18px; text-align: center; color: #fff; }
 .xm-prize b { font-size: 20px; font-weight: 900; }
 .xm-prize span { font-size: 12px; font-weight: 800; line-height: 1.25; }

@@ -1467,6 +1467,13 @@ html, body { overflow-x: clip; }
 
 /* ===== Christmas Cup ===== */
 :root[data-field="xmas"] { --turf1: #1d8048; --turf2: #b8303a; --turf-line: rgba(255,255,255,.55); --los: #ffd75a; }
+:root[data-field="candy"] { --turf1: #f7f3f2; --turf2: #e2283a; --turf-line: rgba(255,255,255,.75); --los: #1d8048; }
+:root[data-field="candy"] .turf { background: repeating-linear-gradient(135deg, #fdf6f5 0 20px, #e2283a 20px 27px, #fdf6f5 27px 30px, #2a9d5c 30px 33px) !important; }
+:root[data-field="candy"] .slot .empty { background: rgba(255,255,255,.82); color: #b8162a; border-color: rgba(184,22,42,.5); }
+:root[data-field="eve"] { --turf1: #17285f; --turf2: #10204f; --turf-line: rgba(255,255,255,.35); --los: #ffd75a; }
+:root[data-field="eve"] .turf::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(#fff 1.2px, transparent 1.7px), radial-gradient(rgba(255,215,90,.9) 1.4px, transparent 2px); background-size: 16px 16px, 37px 29px; background-position: 0 0, 9px 5px; opacity: .8; pointer-events: none; animation: snow 8s linear infinite; }
+:root[data-field="eve"] .turf::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 10px; background: radial-gradient(circle, #ff4d5e 0 3px, transparent 3.5px) 0 0 / 24px 10px, radial-gradient(circle, #ffd75a 0 3px, transparent 3.5px) 8px 0 / 24px 10px, radial-gradient(circle, #4dd68a 0 3px, transparent 3.5px) 16px 0 / 24px 10px; animation: evetw 1.6s steps(2) infinite; pointer-events: none; }
+@keyframes evetw { 50% { filter: brightness(1.6); opacity: .75; } }
 :root[data-field="xmas"] .turf::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(#fff 1.2px, transparent 1.7px), radial-gradient(rgba(255,255,255,.7) 1px, transparent 1.5px); background-size: 18px 18px, 11px 11px; background-position: 0 0, 6px 4px; opacity: .85; pointer-events: none; animation: snow 7s linear infinite; }
 .xm-snow { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(#fff 1.4px, transparent 2px), radial-gradient(rgba(255,255,255,.75) 1px, transparent 1.6px); background-size: 26px 26px, 15px 15px; background-position: 0 0, 7px 9px; animation: xmSnow 9s linear infinite; opacity: .8; }
 @keyframes xmSnow { to { background-position: 0 260px, 7px 159px; } }

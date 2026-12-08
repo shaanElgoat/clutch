@@ -212,7 +212,8 @@ P['rivals'] = ('Rivals guide: divisions, promotions and rewards in CLUTCH',
 <h2>The basics</h2>
 <p>Your club plays one game at a time against an opponent from your division. A win adds a point and pays coins. A loss takes a point away. Fill the bar and you are promoted. Lose with an empty bar and you drop a division, except in Division 10, which is the floor.</p>
 <h2>Every division at a glance</h2>
-<table><tr><th>Division</th><th>To move up</th><th>Coins per win</th><th>Bonus for reaching it</th><th>Safe games after promotion</th></tr>{rrows}</table>
+<table><tr><th>Division</th><th>To move up</th><th>Coins per win</th><th>Bonus for reaching it (once a month)</th><th>Safe games after promotion</th></tr>{rrows}</table>
+<p>The promotion bonus is paid the first time you reach each division in a month. If you drop and climb back up, the wins still pay coins, but the bonus does not pay again.</p>
 <p>Each step up asks for one more win than the last, and opponents get stronger in every division. Division 10 opponents are weaker versions of real teams; by Division 1 you are facing near-perfect lineups.</p>
 <h2>Checkpoints</h2>
 <p>After every promotion, a checkpoint protects you for a few games, so one unlucky loss cannot send you straight back down. The lower divisions give you more protection. In Division 1 there is no promotion left, so your points become a cushion of up to five that guards your place at the top.</p>
@@ -298,6 +299,7 @@ P['ratings-update-december-2026'] = ('CLUTCH ratings update, December 2026: bigg
 
 # ---------------------------------------------------------------------------------------------- what's new
 UPD = [
+    ('December 7, 2026', 'Christmas prizes and a Rivals change', ['Two new prize fields: the Candy Cane Field for the top three and the Christmas Eve Field for the top five. The winner gets all three Christmas fields.', 'Four new Christmas trophies, including Holiday Spirit for scoring 300+ points.', 'Rivals promotion bonuses now pay once per division each month, so dropping and climbing back up no longer pays the bonus again.']),
     ('December 7, 2026', 'A bigger Christmas Cup', ['Fifteen scored seasons a day instead of five.', 'Bigger prizes: first place now wins 10 Icon packs, 50,000 coins and the Christmas Field, and second and third win Icon packs and coins too.', 'Fourth and fifth place now win prizes as well.']),
     ('December 1, 2026', 'Rivals pays more', ['Every Rivals win now pays coins.', 'Tougher opponents and bigger promotion bonuses in every division.', 'New Clutch Calls: the Flea flicker, QB keeper, Prevent defense and Spy the QB.']),
     ('December 1, 2026', 'The Christmas Cup', ['A holiday event: every finished Season scores points, and a Super Bowl is worth 100.', 'The top players win Icon and Legend packs, and first place unlocks the Christmas Field.', 'The event ends on Christmas morning.']),

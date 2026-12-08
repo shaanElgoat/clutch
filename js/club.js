@@ -59,7 +59,7 @@ function clubData() {
   if (c.ladder !== lk) {
     // new ladder: everyone back to Division 10 (this week's best still counts for the weekly reward)
     if (c.div < 10 || c.pts) c.notice = 'reset';
-    Object.assign(c, { ladder: lk, div: 10, pts: 0, match: null, next: null, safe: 0 });
+    Object.assign(c, { ladder: lk, div: 10, pts: 0, match: null, next: null, safe: 0, paidDivs: [] });
     Store.save();
   }
   return c;
@@ -294,8 +294,11 @@ function rivalsResult(r, el) {
   if (promo) Track.ev('promo', 'Div ' + promo);
   if (c.div <= 5) unlock('club5');
   if (c.div <= 1) unlock('club1');
-  const reward = promo ? PROMO_COINS[promo] : null;
-  if (reward !== null) c.reward = reward; // kept until opened
+  // the promotion bonus is paid once per division per monthly ladder (dropping and climbing back pays nothing extra)
+  c.paidDivs = c.paidDivs || [];
+  const repeat = !!promo && c.paidDivs.includes(promo);
+  const reward = promo && !repeat ? PROMO_COINS[promo] : null;
+  if (reward !== null) { c.reward = reward; c.paidDivs.push(promo); } // kept until opened
   Store.save();
   const t = divTarget(c.div);
   const line = promo ? `Promoted to Division ${promo}: ${esc(divName(promo))}! You're safe from dropping for ${c.safe} games.`
@@ -305,9 +308,11 @@ function rivalsResult(r, el) {
     : before.pts > 0 ? `${before.pts} → ${c.pts}/${t}. ${c.pts === 0 && c.div < 10 && !c.safe ? 'Careful: lose the next one and you drop.' : "You didn't drop."}`
     : `Still in Division ${c.div}.`;
   $('#after', el).innerHTML = `<div class="outcome ${r.win ? 'win' : 'loss'}" style="margin-top:12px"><h2>${r.win ? 'Win' : 'Loss'} ${r.us}–${r.them}</h2>${winCoins ? `<p style="font-weight:900;color:var(--sun-d, #c98a00)">${ico('coin', 16)} +${winCoins.toLocaleString()} coins</p>` : ''}<p>${line}</p></div>
-    ${promo ? `<div class="upgrade" style="margin-top:12px"><b>${ico('coin', 18)} Promotion bonus: ${rewardCoins(reward).toLocaleString()} coins</b><div class="mute" style="font-weight:600;font-size:13px">Enough for ${(() => { const pk = PACKS.filter((p) => p.cost <= rewardCoins(reward)).pop(); const n = Math.floor(rewardCoins(reward) / pk.cost); return n > 1 ? n + " " + pk.name + " packs" : "a " + pk.name + " pack"; })()}.</div></div>` : ''}
-    <div class="actions">${promo ? `<button class="btn primary" id="rw">${ico('coin', 18)} Claim ${rewardCoins(reward).toLocaleString()} coins</button>` : `<button class="btn primary" id="hub">${ico('shield', 18)} Back to Rivals</button>`}<button class="btn" id="club">${ico('users', 18)} My Club</button></div>`;
-  if (promo) { confetti(); Sfx.trophy(); $('#rw', el).addEventListener('click', () => { openClubReward(); RivalsHub(); }); }
+    ${repeat ? `<div class="upgrade" style="margin-top:12px"><b>${ico('coin', 18)} Promotion bonus already earned</b><div class="mute" style="font-weight:600;font-size:13px">Each division pays its bonus once a month. Win games for coins.</div></div>` : ''}
+    ${reward !== null ? `<div class="upgrade" style="margin-top:12px"><b>${ico('coin', 18)} Promotion bonus: ${rewardCoins(reward).toLocaleString()} coins</b><div class="mute" style="font-weight:600;font-size:13px">Enough for ${(() => { const pk = PACKS.filter((p) => p.cost <= rewardCoins(reward)).pop(); const n = Math.floor(rewardCoins(reward) / pk.cost); return n > 1 ? n + " " + pk.name + " packs" : "a " + pk.name + " pack"; })()}.</div></div>` : ''}
+    <div class="actions">${reward !== null ? `<button class="btn primary" id="rw">${ico('coin', 18)} Claim ${rewardCoins(reward).toLocaleString()} coins</button>` : `<button class="btn primary" id="hub">${ico('shield', 18)} Back to Rivals</button>`}<button class="btn" id="club">${ico('users', 18)} My Club</button></div>`;
+  if (promo) { confetti(); Sfx.trophy(); }
+  const rwb = $('#rw', el); if (rwb) rwb.addEventListener('click', () => { openClubReward(); RivalsHub(); });
   const hb = $('#hub', el); if (hb) hb.addEventListener('click', RivalsHub);
   $('#club', el).addEventListener('click', () => { App.clubSeg = 'club'; goTab('club'); });
 }

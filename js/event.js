@@ -12,11 +12,11 @@ const XMAS = {
   url: 'https://clutch-98557-default-rtdb.firebaseio.com/event/xmas26',
   banUrl: 'https://clutch-98557-default-rtdb.firebaseio.com/config/xmas26ban.json',
   prizes: [
-    { place: '1st', text: '10 Icon packs + 50,000 coins + the Christmas Field', packs: Array(10).fill('icon'), coins: 50000, field: true },
-    { place: '2nd', text: '6 Icon packs + 25,000 coins', packs: Array(6).fill('icon'), coins: 25000 },
-    { place: '3rd', text: '4 Icon packs + 15,000 coins', packs: Array(4).fill('icon'), coins: 15000 },
-    { place: '4th', text: '2 Icon packs + 5,000 coins', packs: ['icon', 'icon'], coins: 5000 },
-    { place: '5th', text: '1 Icon pack + 3 Legend packs', packs: ['icon', 'leg', 'leg', 'leg'] },
+    { place: '1st', text: '10 Icon packs + 50,000 coins + all 3 Christmas Fields', packs: Array(10).fill('icon'), coins: 50000, fields: ['xmasField', 'xmasCandy', 'xmasEve'], ach: ['xm_win', 'xm_pod', 'xm_top5'] },
+    { place: '2nd', text: '6 Icon packs + 25,000 coins + Candy Cane Field', packs: Array(6).fill('icon'), coins: 25000, fields: ['xmasCandy', 'xmasEve'], ach: ['xm_pod', 'xm_top5'] },
+    { place: '3rd', text: '4 Icon packs + 15,000 coins + Candy Cane Field', packs: Array(4).fill('icon'), coins: 15000, fields: ['xmasCandy', 'xmasEve'], ach: ['xm_pod', 'xm_top5'] },
+    { place: '4th', text: '2 Icon packs + 5,000 coins + Christmas Eve Field', packs: ['icon', 'icon'], coins: 5000, fields: ['xmasEve'], ach: ['xm_top5'] },
+    { place: '5th', text: '1 Icon pack + 3 Legend packs + Christmas Eve Field', packs: ['icon', 'leg', 'leg', 'leg'], fields: ['xmasEve'], ach: ['xm_top5'] },
   ],
   gift: { min: 300, packs: ['pro'], text: 'Everyone with 300+ points gets a Pro pack' },
 };
@@ -155,12 +155,15 @@ const Event = {
     const uid = Account.user.uid, rank = Event.rankOf(uid), mine = rows.find((x) => x.uid === uid);
     const packs = [], lines = [];
     const pz = rank && XMAS.prizes[rank - 1];
-    if (pz) { packs.push(...pz.packs); lines.push(`${pz.place} place: ${pz.text}`); if (pz.field) Store.data.xmasField = true; if (pz.coins) Store.data.coins += pz.coins; }
+    let fields = false;
+    if (pz) { packs.push(...pz.packs); lines.push(`${pz.place} place: ${pz.text}`); (pz.fields || []).forEach((f) => { Store.data[f] = true; fields = true; }); if (pz.coins) Store.data.coins += pz.coins; }
     if (mine && mine.pts >= XMAS.gift.min) { packs.push(...XMAS.gift.packs); lines.push('300+ points: a Christmas Pro pack'); }
+    const achs = (pz && pz.ach ? pz.ach.slice() : []).concat(mine && mine.pts >= XMAS.gift.min ? ['xm_spirit'] : []);
     me.claimed = true;
     if (!packs.length) { Store.save(); return; }
     packs.forEach((p) => Obj.data().packs.push(p));
     Store.save();
+    achs.forEach((a, i) => setTimeout(() => unlock(a), 4500 + i * 2600));
     Track.ev('xmas_prize', rank || 0);
     const show = () => {
       if (document.querySelector('.modal-bg')) { setTimeout(show, 3000); return; }
@@ -168,7 +171,7 @@ const Event = {
       modal(`<div class="center"><div class="xm-pop-ic">${ico('trophy', 34)}</div><h2 class="d" style="margin:6px 0 4px">${pz ? `You finished ${pz.place}!` : 'Merry Christmas!'}</h2>
         <p class="mute" style="font-weight:700;margin:0 0 10px">${XMAS.name} final: ${mine ? mine.pts : 0} points</p></div>
         ${lines.map((l) => `<div class="xm-row"><span>${esc(l)}</span><b>${ico('gift', 16)}</b></div>`).join('')}
-        <p class="mute center" style="font-weight:700;font-size:13px">Your packs are in Club → Packs.${Store.data.xmasField ? ' The Christmas Field is unlocked in the Me tab!' : ''}</p>
+        <p class="mute center" style="font-weight:700;font-size:13px">Your packs are in Club → Packs.${fields ? ' Your new Christmas field' + ((pz.fields || []).length > 1 ? 's are' : ' is') + ' unlocked in the Me tab!' : ''}</p>
         <button class="btn hot big" data-close style="width:100%;margin-top:10px">Open my presents</button>`, null, 'sheet');
     };
     show();

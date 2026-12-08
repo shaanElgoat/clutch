@@ -53,7 +53,10 @@ const THEMES = [
   { id: 'snow', name: 'Snow Game', lvl: 5 },
   { id: 'retro', name: 'Retro Turf', lvl: 8 },
   { id: 'gold', name: 'Golden Field', lvl: 12 },
-  { id: 'xmas', name: 'Christmas Field', lvl: 1, prize: true },
+  // Christmas Cup prize fields: `prize` is the save flag that unlocks it, `need` the finish that earns it
+  { id: 'xmas', name: 'Christmas Field', lvl: 1, prize: 'xmasField', need: '1st' },
+  { id: 'candy', name: 'Candy Cane Field', lvl: 1, prize: 'xmasCandy', need: 'Top 3' },
+  { id: 'eve', name: 'Christmas Eve Field', lvl: 1, prize: 'xmasEve', need: 'Top 5' },
 ];
 function applyTheme() { document.documentElement.dataset.field = Store.data.theme || 'day'; }
 
@@ -110,6 +113,10 @@ const ACH = [
   { id: 'wild', icon: 'sparkle', t: 'Wildcard', d: 'Play a Wildcard from your binder in a draft' },
   { id: 'coll100', icon: 'cards', t: 'Collector', d: 'Collect 100 different cards' },
   { id: 'coll500', icon: 'trophy', t: 'Curator', d: 'Collect 500 different cards' },
+  { id: 'xm_spirit', icon: 'gift', t: 'Holiday Spirit', d: 'Score 300+ points in the Christmas Cup' },
+  { id: 'xm_top5', icon: 'snow', t: 'Nice List', d: 'Finish top 5 in the Christmas Cup' },
+  { id: 'xm_pod', icon: 'star', t: 'Christmas Podium', d: 'Finish top 3 in the Christmas Cup' },
+  { id: 'xm_win', icon: 'crown', t: 'Christmas Champion', d: 'Win the Christmas Cup' },
 ];
 function unlock(id) {
   if (Store.data.ach[id]) return;

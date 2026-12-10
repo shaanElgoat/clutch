@@ -33,30 +33,30 @@ function xmasPoints(r) {
   return { parts, total: parts.reduce((a, p) => a + p[1], 0) };
 }
 
-const Event = {
+const XEvent = {
   board: null, boardAt: 0, pending: null,
   live: () => Date.now() >= XMAS.start && Date.now() < XMAS.end,
   before: () => Date.now() < XMAS.start,
   over: () => Date.now() >= XMAS.end,
   showing: () => Date.now() < XMAS.end + 14 * 864e5,     // the banner stays up two weeks after for results
   me() { return Store.data.xmas || (Store.data.xmas = { pts: 0, s: 0, best: 0, rings: 0, days: {}, scored: [] }); },
-  today() { return Event.me().days[todayKey()] || 0; },
+  today() { return XEvent.me().days[todayKey()] || 0; },
   left(ms) {
     const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
     return d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m ${s % 60}s`;
   },
   async fetchBoard(force) {
-    if (!force && Event.board && Date.now() - Event.boardAt < 20000) return Event.board;
+    if (!force && XEvent.board && Date.now() - XEvent.boardAt < 20000) return XEvent.board;
     const [b, ban] = await Promise.all([
-      fetch(`${XMAS.url}/scores.json?orderBy=%22pts%22&limitToLast=200`).then((r) => { if (r.status === 401 || r.status === 403 || r.status === 400) { Event.closed = true; return null; } Event.closed = false; return r.ok ? r.json() : null; }),
+      fetch(`${XMAS.url}/scores.json?orderBy=%22pts%22&limitToLast=200`).then((r) => { if (r.status === 401 || r.status === 403 || r.status === 400) { XEvent.closed = true; return null; } XEvent.closed = false; return r.ok ? r.json() : null; }),
       fetch(XMAS.banUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
     const rows = Object.entries(b || {}).filter(([uid]) => !(ban && ban[uid])).map(([uid, v]) => ({ uid, ...v }))
       .sort((a, c) => (c.pts - a.pts) || ((a.t || 0) - (c.t || 0)));
-    Event.board = rows; Event.boardAt = Date.now();
+    XEvent.board = rows; XEvent.boardAt = Date.now();
     return rows;
   },
-  rankOf(uid) { const i = (Event.board || []).findIndex((x) => x.uid === uid); return i < 0 ? null : i + 1; },
+  rankOf(uid) { const i = (XEvent.board || []).findIndex((x) => x.uid === uid); return i < 0 ? null : i + 1; },
   // add one season to the account's total (the database checks the timing, the window and the size of the jump)
   async submit(r, run, counted) {
     const u = Account.user; if (!u) throw new Error('signin');
@@ -68,75 +68,75 @@ const Event = {
     const res = await fetch(`${XMAS.url}/scores/${u.uid}.json?auth=${t}`, { method: 'PUT', body: JSON.stringify(next) });
     if (!res.ok) { const e = new Error(res.status === 401 || res.status === 403 ? 'denied' : 'net'); throw e; }
     fetch(`${XMAS.url}/runs/${u.uid}.json?auth=${t}`, { method: 'POST', body: JSON.stringify(Object.assign({ pts: p, st: r.stage, t: { '.sv': 'timestamp' } }, run)) }).catch(() => {});
-    const me = Event.me();
+    const me = XEvent.me();
     Object.assign(me, { pts: next.pts, s: next.s, best: next.best, rings: next.rings });
-    if (!counted) Event.count(run.seed);
+    if (!counted) XEvent.count(run.seed);
     Store.save();
     Track.ev('xmas_score', p);
-    Event.board = null;
+    XEvent.board = null;
     return { p, total: next.pts };
   },
   count(seed) {
-    const me = Event.me();
+    const me = XEvent.me();
     me.days[todayKey()] = (me.days[todayKey()] || 0) + 1;
     me.scored.push(seed); if (me.scored.length > 200) me.scored.shift();
   },
   // a season that couldn't reach the leaderboard is kept and sent later, so nobody loses points
   queue(r, run) {
-    const me = Event.me(); me.queue = me.queue || [];
+    const me = XEvent.me(); me.queue = me.queue || [];
     if (me.queue.some((q) => q.run.seed === run.seed)) return;
     me.queue.push({ p: xmasPoints(r).total, champion: !!r.champion, stage: r.stage, run });
-    Event.count(run.seed);
+    XEvent.count(run.seed);
     Store.save();
     Track.ev('xmas_queued', 1);
   },
   flushing: false,
   async flush(tries) {
-    const me = Event.me();
-    if (Event.flushing || !me.queue || !me.queue.length || !Account.user || !Event.live()) return;
-    Event.flushing = true;
+    const me = XEvent.me();
+    if (XEvent.flushing || !me.queue || !me.queue.length || !Account.user || !XEvent.live()) return;
+    XEvent.flushing = true;
     try {
       while (me.queue.length) {
         const q = me.queue[0];
-        try { await Event.submit(q, q.run, true); } catch (e) { break; }
+        try { await XEvent.submit(q, q.run, true); } catch (e) { break; }
         me.queue.shift(); Store.save();
         if (me.queue.length) await new Promise((res) => setTimeout(res, 47000));   // the database wants 45s between updates
       }
-    } finally { Event.flushing = false; }
+    } finally { XEvent.flushing = false; }
     // still waiting (the leaderboard isn't open yet): try again in a couple of minutes while the app is open
-    if (me.queue.length && (tries || 0) < 30) setTimeout(() => Event.flush((tries || 0) + 1), 120000);
+    if (me.queue.length && (tries || 0) < 30) setTimeout(() => XEvent.flush((tries || 0) + 1), 120000);
   },
   // the card on the season results screen
   afterSeason(box, r, seed, xi, choices) {
-    if (!box || !Event.live()) return;
-    const pts = xmasPoints(r), me = Event.me();
+    if (!box || !XEvent.live()) return;
+    const pts = xmasPoints(r), me = XEvent.me();
     const draw = (body, cls) => { box.innerHTML = `<div class="xm-res ${cls || ''}"><div class="xm-res-h">${ico('gift', 18)} ${XMAS.name}</div>${body}</div>`; };
     const lines = pts.parts.map(([k, v]) => `<div class="xm-row"><span>${esc(k)}</span><b>+${v}</b></div>`).join('');
     if (me.scored.includes(seed)) { draw(`<p class="mute">This season already counted.</p>`); return; }
-    if (Event.today() >= XMAS.perDay) { draw(`<div class="xm-big">+${pts.total}</div>${lines}<p class="xm-note">You've used today's ${XMAS.perDay} scored seasons. <b>Come back tomorrow</b> for ${XMAS.perDay} more!</p>`, 'dim'); return; }
+    if (XEvent.today() >= XMAS.perDay) { draw(`<div class="xm-big">+${pts.total}</div>${lines}<p class="xm-note">You've used today's ${XMAS.perDay} scored seasons. <b>Come back tomorrow</b> for ${XMAS.perDay} more!</p>`, 'dim'); return; }
     const run = { seed, xi, c: choices };
     const go2 = async () => {
       draw(`<div class="xm-big">+${pts.total}</div>${lines}<p class="xm-note">Adding to the leaderboard…</p>`);
       try {
-        const res = await Event.submit(r, run);
-        await Event.fetchBoard(true).catch(() => {});
-        const rank = Event.rankOf(Account.user.uid);
+        const res = await XEvent.submit(r, run);
+        await XEvent.fetchBoard(true).catch(() => {});
+        const rank = XEvent.rankOf(Account.user.uid);
         draw(`<div class="xm-big">+${res.p}</div>${lines}<div class="xm-row tot"><span>Your total</span><b>${res.total} pts${rank ? ` · #${rank}` : ''}</b></div>
-          <p class="xm-note">${XMAS.perDay - Event.today()} scored season${XMAS.perDay - Event.today() === 1 ? '' : 's'} left today.</p><button class="btn hot" data-act="xmas" style="width:100%;margin-top:8px">${ico('trophy', 16)} See the leaderboard</button>`, 'ok');
+          <p class="xm-note">${XMAS.perDay - XEvent.today()} scored season${XMAS.perDay - XEvent.today() === 1 ? '' : 's'} left today.</p><button class="btn hot" data-act="xmas" style="width:100%;margin-top:8px">${ico('trophy', 16)} See the leaderboard</button>`, 'ok');
         if (r.champion) { confetti(1500); }
       } catch (e) {
         if (e.message === 'signin') { draw(`<div class="xm-big">+${pts.total}</div>${lines}<p class="xm-note">Sign in again to score this season.</p>`, 'dim'); return; }
         // saved on this phone, sent automatically as soon as the leaderboard takes it
-        Event.queue(r, run);
+        XEvent.queue(r, run);
         draw(`<div class="xm-big">+${pts.total}</div>${lines}<p class="xm-note"><b>Points saved!</b> They'll be added to the leaderboard automatically in a moment.</p>`, 'ok');
-        setTimeout(() => Event.flush(), 50000);
+        setTimeout(() => XEvent.flush(), 50000);
       }
     };
     if (!Account.user) {
       draw(`<div class="xm-big">+${pts.total}</div>${lines}<p class="xm-note"><b>Sign in to score these points.</b> The Christmas Cup needs a free account.</p><button class="btn hot" id="xmSign" style="width:100%">Sign in & score</button>`, 'dim');
       $('#xmSign', box).addEventListener('click', () => {
-        Event.pending = { r, run, at: Date.now() };
-        requireAccount('Christmas Cup', () => { const pd = Event.pending; Event.pending = null; if (pd && Date.now() - pd.at < 15 * 60e3) Event.lateSubmit(pd); else EventScreen(); }, 'The Christmas Cup has a live leaderboard and real prizes, so you need a free account to play.');
+        XEvent.pending = { r, run, at: Date.now() };
+        requireAccount('Christmas Cup', () => { const pd = XEvent.pending; XEvent.pending = null; if (pd && Date.now() - pd.at < 15 * 60e3) XEvent.lateSubmit(pd); else EventScreen(); }, 'The Christmas Cup has a live leaderboard and real prizes, so you need a free account to play.');
       });
       return;
     }
@@ -144,15 +144,15 @@ const Event = {
   },
   async lateSubmit(pd) {
     EventScreen();
-    try { const res = await Event.submit(pd.r, pd.run); toast(`+${res.p} Christmas Cup points!`); EventScreen(); } catch (_) { Event.queue(pd.r, pd.run); toast('Points saved! They will be added automatically.'); setTimeout(() => Event.flush(), 50000); }
+    try { const res = await XEvent.submit(pd.r, pd.run); toast(`+${res.p} Christmas Cup points!`); EventScreen(); } catch (_) { XEvent.queue(pd.r, pd.run); toast('Points saved! They will be added automatically.'); setTimeout(() => XEvent.flush(), 50000); }
   },
   // after the event: pay the top 5 (and the 300+ gift), once per account
   async checkPrize() {
-    const me = Event.me();
-    if (!Event.over() || me.claimed || !Account.user) return;
+    const me = XEvent.me();
+    if (!XEvent.over() || me.claimed || !Account.user) return;
     let rows;
-    try { rows = await Event.fetchBoard(true); } catch (_) { return; }
-    const uid = Account.user.uid, rank = Event.rankOf(uid), mine = rows.find((x) => x.uid === uid);
+    try { rows = await XEvent.fetchBoard(true); } catch (_) { return; }
+    const uid = Account.user.uid, rank = XEvent.rankOf(uid), mine = rows.find((x) => x.uid === uid);
     const packs = [], lines = [];
     const pz = rank && XMAS.prizes[rank - 1];
     let fields = false;
@@ -178,9 +178,9 @@ const Event = {
   },
   // the first time someone opens the game during the event: a big announcement
   onOpen() {
-    if (Event.over()) { setTimeout(() => Event.checkPrize(), 3000); return; }
-    setTimeout(() => Event.flush(), 6000);
-    if (!Event.live() || Store.data.xmasSeen || !Store.data.toured) return;
+    if (XEvent.over()) { setTimeout(() => XEvent.checkPrize(), 3000); return; }
+    setTimeout(() => XEvent.flush(), 6000);
+    if (!XEvent.live() || Store.data.xmasSeen || !Store.data.toured) return;
     const tryShow = (n) => {
       if (document.querySelector('.coach') || document.querySelector('.modal-bg') || App.g) { if (n < 10) setTimeout(() => tryShow(n + 1), 3000); return; }
       Store.data.xmasSeen = true; Store.save();
@@ -188,7 +188,7 @@ const Event = {
           <h2 class="d">The ${XMAS.name} is here!</h2>
           <p>Play Seasons, rack up points, climb the leaderboard. A Super Bowl is <b>100 points</b>.</p>
           <div class="xm-prizes">${XMAS.prizes.map((p, i) => `<div class="xm-prize p${i + 1}"><b>${p.place}</b><span>${esc(p.text)}</span></div>`).join('')}</div>
-          <p class="mute" style="font-weight:700;font-size:13px">Ends Christmas morning · ${Event.left(XMAS.end - Date.now())} left</p></div>
+          <p class="mute" style="font-weight:700;font-size:13px">Ends Christmas morning · ${XEvent.left(XMAS.end - Date.now())} left</p></div>
         <button class="btn hot big" id="xmGo" style="width:100%">${ico('trophy', 18)} Join the Cup</button><button class="btn small" data-close style="margin:8px auto 0;display:block">Later</button>`, (bg) => {
         $('#xmGo', bg).addEventListener('click', () => { bg.remove(); EventScreen(); });
       }, 'sheet');
@@ -199,25 +199,25 @@ const Event = {
 
 // the big festive card at the top of Home
 function xmasBanner() {
-  if (!Event.showing()) return '';
-  const me = Event.me(), now = Date.now();
-  const sub = Event.before() ? `Starts in <b>${Event.left(XMAS.start - now)}</b> · 1st wins 10 Icon packs`
-    : Event.live() ? `${me.pts ? `<b>${me.pts} pts</b> · ` : ''}${Event.left(XMAS.end - now)} left · 1st wins 10 Icon packs` : 'Final standings are in!';
+  if (!XEvent.showing()) return '';
+  const me = XEvent.me(), now = Date.now();
+  const sub = XEvent.before() ? `Starts in <b>${XEvent.left(XMAS.start - now)}</b> · 1st wins 10 Icon packs`
+    : XEvent.live() ? `${me.pts ? `<b>${me.pts} pts</b> · ` : ''}${XEvent.left(XMAS.end - now)} left · 1st wins 10 Icon packs` : 'Final standings are in!';
   return `<button class="xm-banner" data-act="xmas"><div class="xm-snow"></div><div class="xm-lights"></div>
-    <div class="xm-b-ic">${ico('gift', 30)}</div><div class="grow"><small>${Event.live() ? 'LIVE EVENT' : Event.before() ? 'COMING TOMORROW' : 'EVENT OVER'}</small><b>${XMAS.name}</b><span>${sub}</span></div>${ico('chevron', 20)}</button>`;
+    <div class="xm-b-ic">${ico('gift', 30)}</div><div class="grow"><small>${XEvent.live() ? 'LIVE EVENT' : XEvent.before() ? 'COMING TOMORROW' : 'EVENT OVER'}</small><b>${XMAS.name}</b><span>${sub}</span></div>${ico('chevron', 20)}</button>`;
 }
 
 // the event screen: countdown, your score, prizes, scoring, leaderboard
 async function EventScreen() {
   App.g = null;
-  const me = Event.me(), live = Event.live(), now = Date.now();
+  const me = XEvent.me(), live = XEvent.live(), now = Date.now();
   const el = go(`
     <div class="topbar"><button class="icon-btn" data-act="home">${ico('back', 20)}</button><h2 class="d grow">${XMAS.name}</h2></div>
     <div class="xm-hero"><div class="xm-snow"></div><div class="xm-lights"></div>
-      <small>${live ? 'LIVE NOW' : Event.before() ? 'STARTS DEC 1' : 'FINAL STANDINGS'}</small>
+      <small>${live ? 'LIVE NOW' : XEvent.before() ? 'STARTS DEC 1' : 'FINAL STANDINGS'}</small>
       <h1>${XMAS.name}</h1>
-      <div class="xm-count" id="xmCount">${live ? Event.left(XMAS.end - now) + ' left' : Event.before() ? 'starts in ' + Event.left(XMAS.start - now) : 'Merry Christmas!'}</div>
-      <div class="xm-stats"><div><b>${me.pts}</b><small>your points</small></div><div><b id="xmRank">–</b><small>your rank</small></div><div><b>${Event.today()}/${XMAS.perDay}</b><small>today</small></div></div>
+      <div class="xm-count" id="xmCount">${live ? XEvent.left(XMAS.end - now) + ' left' : XEvent.before() ? 'starts in ' + XEvent.left(XMAS.start - now) : 'Merry Christmas!'}</div>
+      <div class="xm-stats"><div><b>${me.pts}</b><small>your points</small></div><div><b id="xmRank">–</b><small>your rank</small></div><div><b>${XEvent.today()}/${XMAS.perDay}</b><small>today</small></div></div>
       ${live ? `<button class="btn hot big" id="xmPlay" style="width:100%;margin-top:12px">${ico('play', 18)} Play a Cup season</button>` : ''}
     </div>
     <div class="section-title">Prizes</div>
@@ -230,7 +230,7 @@ async function EventScreen() {
       ${[['Win the Super Bowl', 100], ['Lose the Super Bowl', 60], ['Lose the Conference title', 40], ['Lose in the Divisional round', 25], ['Lose in the Wild Card', 15], ['Miss the playoffs', '1 per win (max 10)'], ['Go 17-0', '+25'], ['Win a Clutch Call', '+5 each']].map(([k, v]) => `<div class="xm-row"><span>${k}</span><b>${typeof v === 'number' ? v : v}</b></div>`).join('')}
       <p class="mute" style="font-weight:700;font-size:12.5px;margin:8px 2px 0">Play the normal Season mode. Your first ${XMAS.perDay} finished seasons each day score. You need a free account. The event ends Christmas morning and prizes arrive automatically.</p>
     </div>`);
-  Event.flush();
+  XEvent.flush();
   const waiting = (me.queue || []).reduce((a, q) => a + q.p, 0);
   if (waiting) el.querySelector('.xm-stats').insertAdjacentHTML('afterend', `<p class="xm-note" style="margin-top:10px">+${waiting} pts saved and on the way to the leaderboard.</p>`);
   const pb = $('#xmPlay', el);
@@ -239,17 +239,17 @@ async function EventScreen() {
   const tick = setInterval(() => {
     if (!el.isConnected) { clearInterval(tick); return; }
     const c = $('#xmCount', el), n = Date.now();
-    if (c) c.textContent = Event.live() ? Event.left(XMAS.end - n) + ' left' : Event.before() ? 'starts in ' + Event.left(XMAS.start - n) : 'Merry Christmas!';
+    if (c) c.textContent = XEvent.live() ? XEvent.left(XMAS.end - n) + ' left' : XEvent.before() ? 'starts in ' + XEvent.left(XMAS.start - n) : 'Merry Christmas!';
   }, 1000);
   try {
-    const rows = await Event.fetchBoard(true);
+    const rows = await XEvent.fetchBoard(true);
     if (!el.isConnected) return;
-    const uid = Account.user && Account.user.uid, rank = uid ? Event.rankOf(uid) : null;
+    const uid = Account.user && Account.user.uid, rank = uid ? XEvent.rankOf(uid) : null;
     $('#xmRank', el).textContent = rank ? '#' + rank : '–';
     const top = rows.slice(0, 50);
     const row = (x, i) => `<div class="xm-lb ${x.uid === uid ? 'me' : ''} ${i < 3 ? 'm' + (i + 1) : ''}"><span class="xm-pos">${i < 3 ? ico('trophy', 16) : i + 1}</span><span class="grow"><b>${esc(x.n || 'GM')}</b><small>${x.s} season${x.s === 1 ? '' : 's'}${x.rings ? ` · ${x.rings} ring${x.rings === 1 ? '' : 's'}` : ''}</small></span><b class="xm-pts">${x.pts}</b></div>`;
     $('#xmBoard', el).innerHTML = top.length ? top.map(row).join('') + (rank && rank > 50 ? `<div class="xm-lb me"><span class="xm-pos">${rank}</span><span class="grow"><b>You</b></span><b class="xm-pts">${me.pts}</b></div>` : '')
-      : `<p class="mute center" style="font-weight:700">${Event.closed ? 'The leaderboard is warming up. Play now: your points are saved and added automatically!' : Event.before() ? 'The board opens Dec 1. Be the first on it!' : 'No scores yet. Be the first!'}</p>`;
+      : `<p class="mute center" style="font-weight:700">${XEvent.closed ? 'The leaderboard is warming up. Play now: your points are saved and added automatically!' : XEvent.before() ? 'The board opens Dec 1. Be the first on it!' : 'No scores yet. Be the first!'}</p>`;
     if (rows.length) $('#xmBoard', el).insertAdjacentHTML('afterbegin', `<p class="mute" style="font-weight:700;font-size:12.5px;margin:0 2px 8px">${rows.length} GM${rows.length === 1 ? '' : 's'} competing${rank ? ` · you're #${rank}` : ''}</p>`);
   } catch (_) { const b = $('#xmBoard', el); if (b) b.innerHTML = '<p class="mute center" style="font-weight:700">Couldn\'t load the leaderboard. Check your internet.</p>'; }
 }

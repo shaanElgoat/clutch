@@ -38,43 +38,120 @@ const Account = {
     const u = Account.user; if (!u) return null;
     if (Date.now() < u.exp) return u.token;
     const r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${AUTH_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(u.refresh) });
-    if (!r.ok) return null;
+    if (!r.ok) { if (r.status === 400 || r.status === 401 || r.status === 403) Account.expired = true; return null; } // password changed or account gone: needs a fresh sign-in
+    Account.expired = false;
     Account.set(await r.json());
     return Account.user.token;
   },
+  // CLOUD SAVE SYNC. The save lives at users/UID/save. Every write is conditional on the cloud copy being the
+  // one this device last saw (the database's ETag), so a phone with an old copy can never write over newer
+  // progress from another phone. Before v91 a second device pushed its stale save on every open, which is
+  // why progress "didn't save" for people playing on two devices.
+  //   user.etag   the cloud version this device last pulled or pushed
+  //   user.dirty  this device has changes the cloud hasn't got yet (survives the app being killed)
+  // On open (and when the app comes back after a while) we pull: if the cloud moved on elsewhere we load it;
+  // if only this device changed we push. If both changed, the one with more XP wins (XP only goes up).
+  synced: false,
   url: (t) => `${AUTH_DB}/users/${Account.user.uid}/save.json?auth=${t}`,
   async pull() {
     const t = await Account.token(); if (!t) return null;
-    const r = await fetch(Account.url(t)); if (!r.ok) return null;
-    const s = await r.json(); if (!s) return null;
-    try { return JSON.parse(s); } catch (_) { return null; }
+    const r = await fetch(Account.url(t), { headers: { 'X-Firebase-ETag': 'true' }, cache: 'no-store' });
+    if (!r.ok) return null;
+    const s = await r.json(), etag = r.headers.get('ETag');
+    let data = null; if (s) { try { data = JSON.parse(s); } catch (_) {} }
+    return { data, etag };
+  },
+  // load a cloud save into this device. Before the game has drawn anything we just reload the store;
+  // afterwards the page restarts so every screen picks it up.
+  adopt(cloud, etag, why) {
+    Account.user.etag = etag; Account.user.dirty = false; Account.keep();
+    try { localStorage.setItem(Store.key, JSON.stringify(cloud)); } catch (_) {}
+    if (!Account.started) { Store.load(); if (why) setTimeout(() => toast(why), 1500); return; }
+    try { if (why) sessionStorage.setItem('clutch_synced', why); } catch (_) {}
+    location.reload();
+  },
+  async sync() {
+    if (!Account.user || Account.syncing) return;
+    Account.syncing = true;
+    try {
+      const got = await Account.pull();
+      if (!got) { if (Account.expired) Account.needSignIn(); return; }
+      const u = Account.user, cloud = got.data;
+      if (!cloud) { Account.synced = true; u.etag = got.etag; Account.keep(); await Account.push(); return; }
+      const changedElsewhere = got.etag !== u.etag;
+      if (!changedElsewhere) { Account.synced = true; if (u.dirty) await Account.push(); return; }
+      const mine = Store.data.xp || 0, theirs = cloud.xp || 0;
+      if (!u.etag) { // first sync since this update: no record of what we last saw, so XP decides
+        if (theirs >= mine) Account.adopt(cloud, got.etag, mine < theirs ? 'Loaded your latest progress' : '');
+        else { u.etag = got.etag; Account.synced = true; await Account.push(); }
+      } else if (!u.dirty || theirs >= mine) Account.adopt(cloud, got.etag, 'Loaded your progress from your other device');
+      else { u.etag = got.etag; Account.synced = true; await Account.push(); }
+      Account.synced = true;
+    } catch (_) { /* offline: try again later */ } finally { Account.syncing = false; }
   },
   async push() {
     clearTimeout(Account.timer); Account.timer = null;
-    if (!Account.user) return;
-    const t = await Account.token(); if (!t) return;
-    await fetch(Account.url(t), { method: 'PUT', body: JSON.stringify(JSON.stringify(Store.data)) }).catch(() => {});
+    if (!Account.user) return false;
+    if (!Account.synced) { Account.sync(); return false; } // never write before we know what the cloud has
+    const t = await Account.token(); if (!t) { if (Account.expired) Account.needSignIn(); return false; }
+    const u = Account.user, headers = { 'X-Firebase-ETag': 'true' };
+    if (u.etag) headers['if-match'] = u.etag;
+    try {
+      const r = await fetch(Account.url(t), { method: 'PUT', headers, body: JSON.stringify(JSON.stringify(Store.data)) });
+      if (r.status === 412) { Account.synced = false; await Account.sync(); return false; } // another device saved first
+      if (!r.ok) return false;
+      u.etag = r.headers.get('ETag') || u.etag; u.dirty = false; Account.keep();
+      return true;
+    } catch (_) { return false; }
   },
-  // every local save also backs up to the cloud, at most every 15s
-  queue() { if (Account.user && !Account.timer) Account.timer = setTimeout(() => Account.push(), 15000); },
+  // every local save marks the device dirty and backs up to the cloud within a few seconds
+  queue() {
+    if (!Account.user) return;
+    if (!Account.user.dirty) { Account.user.dirty = true; Account.keep(); }
+    if (!Account.timer) Account.timer = setTimeout(() => Account.push(), 6000);
+  },
+  // the session can't be refreshed any more (password changed, account deleted): ask once per open
+  needSignIn() {
+    if (Account.asked || !Account.started) return;
+    Account.asked = true;
+    const email = Account.user && Account.user.email;
+    modal(`<div class="center"><div class="intro-ic" style="margin:0 auto 10px;background:linear-gradient(135deg,#5b8cff,#2f5ef0)">${ico('lock', 26)}</div>
+      <h2 class="d">Sign in again</h2><p>Your sign-in on this device ran out, so your progress isn't being backed up right now. Sign in to keep it safe.</p></div>
+      <button class="btn primary big" id="si" style="width:100%">Sign in</button><button class="btn small" data-close style="margin:8px auto 0;display:block">Later</button>`, (bg) => {
+      $('#si', bg).addEventListener('click', () => { bg.remove(); AuthScreen({ onDone: () => goTab('play'), onBack: () => goTab('play'), email }, 'in'); });
+    }, 'sheet');
+  },
   async signUp(email, pass, name) {
     const j = await Account.call('signUp', { email, password: pass, returnSecureToken: true });
     Account.set(j);
     if (name) { Store.data.name = name.slice(0, 14); Store.save(); }
     Track.ev('signup');
+    Account.synced = true; Account.user.dirty = true;
     await Account.push();
   },
   async signIn(email, pass) {
     const j = await Account.call('signInWithPassword', { email, password: pass, returnSecureToken: true });
-    Account.set(j);
-    // the cloud save wins unless this phone has more progress on it
-    const cloud = await Account.pull();
-    if (cloud && (cloud.xp || 0) >= (Store.data.xp || 0)) { localStorage.setItem(Store.key, JSON.stringify(cloud)); Store.load(); }
-    else await Account.push();
+    const same = Account.user && Account.user.uid === (j.localId || j.user_id);
+    Account.set(j, same ? {} : { etag: null, dirty: false });
+    Account.expired = false; Account.asked = false;
+    const got = await Account.pull();
+    if (!got) throw new Error('Signed in, but could not load your progress. Check your internet and try again.');
+    const cloud = got.data, mine = Store.data.xp || 0;
+    Account.user.etag = got.etag; Account.keep();
+    if (!cloud) { Account.synced = true; Account.user.dirty = true; await Account.push(); return; }
+    if (same || mine <= (cloud.xp || 0) || mine < 120) { Account.adopt(cloud, got.etag, 'Signed in. Your progress is loaded.'); Account.synced = true; return; }
+    // this phone has more progress than the account (they played here as a guest): let them choose
+    await new Promise((done) => modal(`<h2 class="d">Which progress do you want?</h2>
+      <p>Your account is at <b>Level ${levelOf(cloud.xp || 0)}</b>. This phone has <b>Level ${levelOf(mine)}</b> from playing without signing in.</p>
+      <div class="actions two"><button class="btn" id="kc">Account (Lv ${levelOf(cloud.xp || 0)})</button><button class="btn primary" id="kp">This phone (Lv ${levelOf(mine)})</button></div>
+      <p class="mute" style="font-size:12px;margin-top:8px">The one you don't pick is replaced.</p>`, (bg) => {
+      $('#kc', bg).addEventListener('click', () => { bg.remove(); Account.adopt(cloud, got.etag, 'Signed in. Your progress is loaded.'); Account.synced = true; done(); });
+      $('#kp', bg).addEventListener('click', async () => { bg.remove(); Account.synced = true; Account.user.dirty = true; await Account.push(); done(); });
+    }, 'sheet'));
   },
   reset: (email) => Account.call('sendOobCode', { requestType: 'PASSWORD_RESET', email }),
   async signOut() {
-    await Account.push();
+    if (Account.user.dirty && !(await Account.push())) { toast("Couldn't back up your latest progress. Check your internet and try again."); return; }
     Account.user = null; Account.keep();
     try { localStorage.removeItem(Store.key); } catch (_) {}
     location.reload();
@@ -93,7 +170,14 @@ const Account = {
 (function () {
   const save = Store.save;
   Store.save = function () { save.call(Store); Account.queue(); };
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && Account.timer) Account.push(); });
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); if (Account.timer) Account.push(); return; }
+    // back after a while: another device may have played since
+    if (Account.user && hiddenAt && Date.now() - hiddenAt > 30000) { Account.synced = false; Account.sync(); }
+  });
+  window.addEventListener('pagehide', () => { if (Account.timer) Account.push(); });
+  window.addEventListener('online', () => { if (Account.user && Account.user.dirty) Account.push(); });
 })();
 
 // the sign-in screen (no tab bar: you can't get past it without an account)
@@ -114,8 +198,8 @@ function AuthScreen(o, mode) {
       <div class="seg two" style="margin:0 0 14px"><button class="${up ? 'on' : ''}" data-m="up">Create account</button><button class="${up ? '' : 'on'}" data-m="in">Sign in</button></div>
       <form id="f" class="auth-form" autocomplete="on">
         ${up ? `<label>GM name<input class="field" id="nm" maxlength="14" autocomplete="nickname" value="${esc(Store.data.name || '')}" placeholder="What should we call you?"></label>` : ''}
-        <label>Email<input class="field" id="em" type="email" autocomplete="${up ? 'off' : 'email'}" inputmode="email" required></label>
-        <label>Password<input class="field" id="pw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" minlength="6" required placeholder="${up ? 'At least 6 characters' : ''}"></label>
+        <label>Email<input class="field" id="em" type="email" autocomplete="${up ? 'off' : 'email'}" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(o.email || '')}" required></label>
+        <label>Password<input class="field" id="pw" type="password" autocapitalize="off" autocorrect="off" autocomplete="${up ? 'new-password' : 'current-password'}" minlength="6" required placeholder="${up ? 'At least 6 characters' : ''}"></label>
         <p class="auth-msg" id="msg"></p>
         <button class="btn primary big" id="go" type="submit">${up ? 'Create account' : 'Sign in'}</button>
         ${up ? '' : '<button class="btn small" id="forgot" type="button" style="margin-top:6px">Forgot password?</button>'}

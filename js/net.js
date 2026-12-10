@@ -1,17 +1,18 @@
 'use strict';
-// Online rooms over MQTT (a real-time messaging server): every phone keeps ONE live WebSocket to the broker.
+// Online rooms: every phone keeps ONE live WebSocket to the game's room server (worker/relay.js).
 // Nothing waits on the host's phone, because the host is usually the one off in Messages texting the code:
 //   CODE/m/ID    retained membership {name, j}. You add YOURSELF to the room, so joining works even when
 //                the host's app is in the background, and up to 4 players can be in at once.
-//   CODE/p/ID    retained presence. The broker clears it the moment a phone disconnects (last will),
+//   CODE/p/ID    retained presence. The server clears it the moment a phone disconnects (last will),
 //                so "who is here" is always true, and only people who are here count toward the 4 spots.
 //   CODE/state   retained room state {v, host, status, blind, game:{ids, st}}. The player on the clock posts
 //                their own pick straight to it (v+1), so a host checking a text never freezes the draft.
 // The host only starts the draft, sets the rules and covers absent players; if the host goes, the next
-// player who is here takes over automatically. Two public brokers: the code's first letter picks one.
-const MQ_LIB = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
-const MQ_BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
-const MQ_FIRST = ['ABCDEFGHJK', 'MNPQRSTUVW'];
+// player who is here takes over automatically.
+// Since v91 the rooms run on the game's own server (wss://clutchgame.app/ws/CODE, see worker/relay.js)
+// instead of public MQTT brokers, which went down or were blocked on school/work Wi-Fi. RelayClient
+// below speaks the same publish / retained / last-will ideas, so the room logic is unchanged.
+const RELAY = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/';
 const MQ_NS = 'clutch-nfl-q7x3/r/';
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MAX_ROOM = 8;      // Head-to-Head takes up to 8; a Season draft uses the first 4
@@ -19,6 +20,55 @@ const MAX_SEASON = 4;
 const HOST_GRACE = 6000;   // host missing this long -> the next player takes over
 const COVER_MS = 15000;    // a player gone this long mid-draft gets CPU picks
 const PRUNE_MS = 120000;   // gone this long in the lobby -> their spot is freed
+
+class RelayClient {
+  constructor(code, will) { this.h = {}; this.q = []; this.code = code; this.will = will; this.connected = false; this.dead = false; this.open(); }
+  on(ev, fn) { (this.h[ev] = this.h[ev] || []).push(fn); return this; }
+  emit(ev, ...a) { (this.h[ev] || []).forEach((f) => { try { f(...a); } catch (e) { console.error(e); } }); }
+  open() {
+    if (this.dead) return;
+    let ws;
+    try { ws = new WebSocket(RELAY + this.code); } catch (_) { this.retry(); return; }
+    this.ws = ws; this.alive = Date.now();
+    ws.onopen = () => {
+      if (this.ws !== ws) return;
+      ws.send(JSON.stringify({ t: 'will', k: this.will.topic, p: this.will.payload }));
+      this.connected = true; this.alive = Date.now();
+      this.emit('connect');
+      const q = this.q; this.q = []; q.forEach((m) => ws.send(m)); // anything sent while we were away
+      clearInterval(this.ping);
+      this.ping = setInterval(() => {
+        if (Date.now() - this.alive > 20000) { try { ws.close(); } catch (_) {} this.lost(ws); return; } // silent connection: start over
+        try { ws.send('ping'); } catch (_) {}
+      }, 6000);
+    };
+    ws.onmessage = (e) => {
+      this.alive = Date.now();
+      if (e.data === 'pong' || typeof e.data !== 'string') return;
+      let m; try { m = JSON.parse(e.data); } catch (_) { return; }
+      this.emit('message', m.k, m.p || '');
+    };
+    ws.onclose = () => this.lost(ws);
+    ws.onerror = () => {};
+  }
+  lost(ws) {
+    if (this.ws !== ws) return;
+    this.ws = null; clearInterval(this.ping);
+    if (this.connected) { this.connected = false; this.emit('offline'); }
+    this.retry();
+  }
+  retry() { if (this.dead) return; this.emit('reconnect'); clearTimeout(this.rt); this.rt = setTimeout(() => this.open(), 1200); }
+  subscribe() {} // a room's phones get every message in the room
+  publish(topic, payload, o) {
+    const m = JSON.stringify({ t: 'pub', k: topic, p: payload, r: o && o.retain ? 1 : 0 });
+    if (this.ws && this.ws.readyState === 1) this.ws.send(m); else this.q.push(m);
+  }
+  end() {
+    this.dead = true; clearInterval(this.ping); clearTimeout(this.rt);
+    const ws = this.ws; this.ws = null;
+    if (ws) { try { if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'bye' })); ws.close(); } catch (_) {} }
+  }
+}
 
 const Net = {
   active: false, client: null, code: null, state: null, recs: {}, pres: {}, goneSince: {}, inGame: false, conn: true,
@@ -37,29 +87,18 @@ const Net = {
   get members() { return this.list(); },
   t: (code, k) => MQ_NS + code + '/' + k,
 
-  loadLib() {
-    if (typeof mqtt !== 'undefined') return Promise.resolve();
-    return new Promise((res, rej) => {
-      const s = document.createElement('script');
-      s.src = MQ_LIB; s.onload = () => res(); s.onerror = () => rej(new Error("Can't reach the game server. Check your internet."));
-      document.head.appendChild(s);
-    });
-  },
-  brokerFor: (code) => (MQ_FIRST[1].includes(code[0]) ? 1 : 0),
+  loadLib() { return Promise.resolve(); },
   async connect(code, name) {
     await this.loadLib();
     this.stop();
     Object.assign(this, { state: null, recs: {}, pres: {}, goneSince: {} });
-    const b = this.brokerFor(code), me = this.myId;
+    const me = this.myId;
     const presT = this.t(code, 'p/' + me);
     return new Promise((resolve, reject) => {
-      const client = mqtt.connect(MQ_BROKERS[b], {
-        clientId: 'cl_' + me + '_' + Math.random().toString(36).slice(2, 6), keepalive: 10, reconnectPeriod: 1500, connectTimeout: 8000, clean: true,
-        will: { topic: presT, payload: '', retain: true, qos: 1 }, // the broker clears our presence if we vanish
-      });
+      const client = new RelayClient(code, { topic: presT, payload: '' }); // the server clears our presence if we vanish
       this.client = client; this.code = code; this.name = name;
       let first = true;
-      const fail = setTimeout(() => { if (first) { first = false; client.end(true); reject(new Error("Can't reach the game server. Check your internet.")); } }, 9000);
+      const fail = setTimeout(() => { if (first) { first = false; client.end(); reject(new Error("Can't reach the game server. Check your internet.")); } }, 9000);
       client.on('connect', () => {
         this.setConn(true);
         client.subscribe([this.t(code, 'state'), this.t(code, 'p/+'), this.t(code, 'm/+'), this.t(code, 'x/+')], { qos: 1 });
@@ -68,21 +107,20 @@ const Net = {
       });
       client.on('reconnect', () => this.setConn(false));
       client.on('offline', () => this.setConn(false));
-      client.on('message', (topic, buf) => this.onMsg(topic, buf.toString()));
+      client.on('message', (topic, raw) => this.onMsg(topic, raw));
     });
   },
   stop() {
-    if (this.client) { try { this.client.end(true); } catch (_) {} this.client = null; }
+    if (this.client) { try { this.client.end(); } catch (_) {} this.client = null; }
     if (this.tick) { clearInterval(this.tick); this.tick = null; }
   },
-  pub(k, obj, retain) { if (this.client) this.client.publish(this.t(this.code, k), obj === null ? '' : JSON.stringify(obj), { retain: !!retain, qos: 1 }); },
+  pub(k, obj, retain) { if (this.client) this.client.publish(this.t(this.code, k), obj === null ? '' : JSON.stringify(obj), { retain: !!retain }); },
   addMe(name) { this.recs[this.myId] = { name, j: (this.recs[this.myId] && this.recs[this.myId].j) || Date.now() }; this.pub('m/' + this.myId, this.recs[this.myId], true); },
 
   // ----- create / join / leave -----
   async hostRoom(name) {
     for (let k = 0; k < 4; k++) {
-      const b = k % 2;
-      const code = MQ_FIRST[b][Math.floor(Math.random() * MQ_FIRST[b].length)] + Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
+      const code = Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
       try { await this.connect(code, name); } catch (e) { if (k === 3) throw e; continue; }
       await sleep(900); // a room with this code already? (its retained state would have arrived)
       if (this.state) { this.stop(); continue; }

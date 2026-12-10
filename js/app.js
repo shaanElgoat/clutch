@@ -207,7 +207,7 @@ function soloResults(mode, r, seed, xi, choices, blind) {
         <div class="stand ${!youWin || draw ? 'first' : ''}"><div class="grow"><div class="nm">${esc(ch.n)}</div><small>${TE.verdict(theirs).title} · ${rec(theirs)} · ${stageShort(theirs)}</small></div></div></div></div>`;
   }
   if (mode === 'daily' && Board.on()) extra += '<div id="board"></div>';
-  if (mode === 'quick' && Event.live()) extra = '<div id="xmasCard"></div>' + extra;
+  if (mode === 'quick' && XEvent.live()) extra = '<div id="xmasCard"></div>' + extra;
   const head = mode === 'daily' ? `CLUTCH Daily #${dailyNumber(todayKey())}` : 'CLUTCH';
   const link = () => location.origin + location.pathname + '#c=' + b64urlEncode({ v: TE.DATA_VERSION, s: seed, n: myName() === 'You' ? 'A friend' : myName(), x: xi, c: choices, b: blind ? 1 : 0, title: TE.verdict(r).title, rec: rec(r) });
   SeasonResults(r, { title: mode === 'daily' ? 'Daily #' + dailyNumber(todayKey()) : mode === 'challenge' ? 'Challenge' : 'Season review', xi, extra, actions: [
@@ -217,7 +217,7 @@ function soloResults(mode, r, seed, xi, choices, blind) {
     { label: mode === 'daily' ? 'Play a Season' : ico('refresh', 18) + ' Play again', fn: () => SeasonSetup('quick') },
   ] });
   if (mode === 'daily') renderBoard(document.getElementById('board'), todayKey());
-  if (mode === 'quick' && Event.live()) Event.afterSeason(document.getElementById('xmasCard'), r, seed, xi, choices);
+  if (mode === 'quick' && XEvent.live()) XEvent.afterSeason(document.getElementById('xmasCard'), r, seed, xi, choices);
 }
 function openDaily() {
   const done = Store.data.daily[todayKey()];
@@ -379,7 +379,7 @@ function Profile() {
     <div class="section-title">GM name</div>
     <input class="field" id="nm" maxlength="14" placeholder="Your name" value="${esc(d.name)}">
     <div class="section-title">Field</div>
-    <div class="themes">${THEMES.filter((t) => !t.prize || d[t.prize] || Event.showing()).map((t) => { const pl = t.prize && !d[t.prize]; return `<button class="theme ${d.theme === t.id ? 'on' : ''} ${l < t.lvl || pl ? 'lock' : ''}" data-th="${t.id}" style="background:${sw[t.id]}" title="${t.name}">${l < t.lvl || pl ? ico('lock', 16) : d.theme === t.id ? ico('check', 18) : ''}<small>${pl ? t.need + ' prize' : l < t.lvl ? 'Lv ' + t.lvl : t.name.split(' ')[0]}</small></button>`; }).join('')}</div>
+    <div class="themes">${THEMES.filter((t) => !t.prize || d[t.prize] || XEvent.showing()).map((t) => { const pl = t.prize && !d[t.prize]; return `<button class="theme ${d.theme === t.id ? 'on' : ''} ${l < t.lvl || pl ? 'lock' : ''}" data-th="${t.id}" style="background:${sw[t.id]}" title="${t.name}">${l < t.lvl || pl ? ico('lock', 16) : d.theme === t.id ? ico('check', 18) : ''}<small>${pl ? t.need + ' prize' : l < t.lvl ? 'Lv ' + t.lvl : t.name.split(' ')[0]}</small></button>`; }).join('')}</div>
     <div class="section-title">Redeem a code</div>
     <div class="code-box"><input class="field grow" id="rcode" maxlength="20" placeholder="Enter code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn primary small" id="rbtn">${ico('gift', 16)} Redeem</button></div>
     <p class="mute" id="rmsg" style="font-weight:600;font-size:12.5px;margin:6px 4px 0;min-height:18px"></p>
@@ -664,10 +664,33 @@ function boot() {
   Store.load();
   applyTheme();
   document.body.insertAdjacentHTML('afterbegin', DEFS + '<div class="blobs"><i></i><i></i><i></i></div>' + funLayer());
-  // an account is required: no session on this device means the sign-in screen first
-  // accounts are optional: load the session if there is one, guests go straight in
+  // accounts are optional: load the session if there is one, guests go straight in.
+  // Signed in? Check the cloud save first (up to 2.5s) so a second phone opens on your latest progress.
   Account.load();
-  start();
+  const go = () => { if (Account.started) return; Account.started = true; start(); syncedNotice(); };
+  if (Account.user) { Account.sync().then(go, go); setTimeout(go, 2500); } else go();
+}
+// opened inside TikTok / Instagram / Snapchat? Their built-in browsers often wipe saved games, so say so once a day
+function inAppNotice() {
+  const ua = navigator.userAgent || '';
+  const app = /TikTok|musical_ly|BytedanceWebview|Bytedance/i.test(ua) ? 'TikTok' : /Instagram/i.test(ua) ? 'Instagram' : /FBAN|FBAV|FB_IAB/i.test(ua) ? 'Facebook' : /Snapchat/i.test(ua) ? 'Snapchat' : /Line\//.test(ua) ? 'LINE' : '';
+  if (!app) return;
+  const d = Store.data, today = new Date().toDateString();
+  if (d.inAppSeen === today) return;
+  d.inAppSeen = today; Store.save();
+  const ios = /iPhone|iPad|iPod/i.test(ua);
+  setTimeout(() => modal(`<div class="center"><div class="intro-ic" style="margin:0 auto 10px;background:linear-gradient(135deg,#ff8a3d,#ff5a5f)">${ico('shield', 26)}</div>
+    <h2 class="d">Open CLUTCH in ${ios ? 'Safari' : 'Chrome'}</h2>
+    <p>You're playing inside ${app}'s browser, which can wipe your cards and coins when it closes. Tap <b>•••</b> and choose <b>Open in ${ios ? 'Safari' : 'browser'}</b>, or copy the link below.</p></div>
+    <button class="btn primary big" id="cp" style="width:100%">Copy game link</button>
+    <button class="btn small" data-close style="margin:8px auto 0;display:block">Keep playing here</button>`, (bg) => {
+    $('#cp', bg).addEventListener('click', () => { try { navigator.clipboard.writeText('https://clutchgame.app'); toast('Link copied. Paste it in ' + (ios ? 'Safari' : 'Chrome')); } catch (_) { toast('clutchgame.app'); } });
+  }, 'sheet'), 1500);
+}
+function syncedNotice() {
+  inAppNotice();
+  let m = null; try { m = sessionStorage.getItem('clutch_synced'); sessionStorage.removeItem('clutch_synced'); } catch (_) {}
+  if (m) setTimeout(() => toast(m), 1200);
 }
 // the name safety switch, controlled from Firebase (config/safeNames). A change applies on the next open.
 function checkSafeNames() {
@@ -701,7 +724,7 @@ function start() {
   goTab('play');
   checkUpdates();
   streakOnOpen();
-  Event.onOpen();
+  XEvent.onOpen();
   grNotice();
   inviteOnOpen();
   movedNotice();

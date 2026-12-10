@@ -3,6 +3,12 @@
 // Players see the new ones once, the next time they open the game, and can scroll back through
 // them from the Me tab. Keep it SHORT: a 2-4 word title and 1-3 lines of under 10 words each.
 const UPDATES = [
+  { id: 19, date: '2026-12-09', icon: 'shield', title: 'Saving & friends fixed', items: [
+    'Signed in on two phones? Your latest progress now loads on both.',
+    'A phone with an old save can no longer write over newer progress.',
+    'Play with friends runs on our own server: faster, and works on school Wi-Fi.',
+    'Friends need the latest version to join your room.',
+  ] },
   { id: 18, date: '2026-12-07', icon: 'gift', title: 'Christmas prizes', items: [
     'Top 3: the new Candy Cane Field.',
     'Top 5: the new Christmas Eve Field.',

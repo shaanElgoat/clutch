@@ -1651,3 +1651,9 @@ table.odds td:first-child { text-align: left; }
 .upd-cards { display: flex; gap: 8px; overflow-x: auto; padding: 10px 2px 4px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
 .upd-cards > div { flex: 0 0 78px; scroll-snap-align: start; }
 .upd-cards .pcard { width: 78px; }
+.ft-turf { margin: 10px 0 6px; }
+.upd .ft-turf { margin: 10px -4px 2px; }
+.ft-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #eef1f8; color: var(--mute); }
+.ft-row:last-child { border-bottom: 0; } .ft-row b { color: var(--ink, #111); } .ft-row small { display: block; font-weight: 700; font-size: 12px; }
+.ft-row.own { color: #1a4fc0; } .ft-row .sr-ovr { min-width: 40px; }
+#updOk { position: sticky; bottom: 0; z-index: 6; }

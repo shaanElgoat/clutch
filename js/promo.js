@@ -8,23 +8,28 @@
 // roster data ever grows, add the new real players AFTER the promos, or the saves would point at the wrong cards.
 const PROMO_BASE = 3678;
 // base = id of the real 2026 card, r = Frostbite rating, pool: pack (in packs) · free (Pass free track) · pass (Pass premium only)
-// THE FROSTBITE TEAM: the players in the best form of the 2026 season (Dec 2026). The new best cards in the game: 98 to 102.
-// Slot order matters (ids): slots 18-20 are the free track, 21-24 the premium track; new slots go on the END.
+//   · retired (an earlier Frostbite card: owners keep it, but it is not in the team and never drops again)
+// THE FROSTBITE TEAM = ONE player for each lineup spot (TE.LINEUP: QB RB WR WR TE OL DL LB CB S K HC), the players in the
+// best form of the 2026 season. The new best cards in the game: 98 to 102. FROST_XI lays them out like a lineup.
+// IDS NEVER MOVE: a slot keeps its id forever; new cards go on the END.
 const FROST_CARDS = [
-  { base: 3569, r: 102, pool: 'pack' }, { base: 3179, r: 100, pool: 'pack' }, { base: 3161, r: 99, pool: 'pack' },  // QBs Purdy (MVP leader), Burrow, C. Williams
-  { base: 3251, r: 101, pool: 'pack' }, { base: 3128, r: 99, pool: 'pack' },                                         // RBs Gibbs (rushing leader), J. Cook
-  { base: 3591, r: 101, pool: 'pack' }, { base: 3216, r: 100, pool: 'pack' }, { base: 3397, r: 99, pool: 'pack' },  // WRs Smith-Njigba (yards leader), Lamb, Nacua
-  { base: 3081, r: 99, pool: 'pack' }, { base: 3363, r: 99, pool: 'pack' },                                          // TEs McBride, Bowers
-  { base: 3256, r: 99, pool: 'pack' },                                                                                // OL Sewell
-  { base: 3295, r: 101, pool: 'pack' }, { base: 3277, r: 100, pool: 'pack' }, { base: 3349, r: 99, pool: 'pack' },  // DL W. Anderson Jr. (DPOY favourite), Parsons, C. Jones
-  { base: 3581, r: 99, pool: 'pack' },                                                                                // LB Warner
-  { base: 3246, r: 99, pool: 'pack' }, { base: 3283, r: 99, pool: 'pack' },                                          // CB Surtain, S McKinney
-  { base: 3558, r: 99, pool: 'pack' },                                                                                // DL T.J. Watt
-  { base: 3626, r: 98, pool: 'free' }, { base: 3137, r: 98, pool: 'free' }, { base: 3392, r: 98, pool: 'free' },    // Pass free: Cam Ward, Rousseau, Dicker
-  { base: 3124, r: 100, pool: 'pass' }, { base: 3127, r: 100, pool: 'pass' }, { base: 3182, r: 101, pool: 'pass' }, // Pass premium: Hamilton, Allen, Chase
-  { base: 3341, r: 101, pool: 'pass' },                                                                               // Pass premium finale: Mahomes
-  { base: 3231, r: 98, pool: 'pack' },                                                                                // K Aubrey
+  { base: 3569, r: 102, pool: 'pack' },                                                         // 0  QB Purdy (MVP leader)
+  { base: 3179, r: 100, pool: 'retired' }, { base: 3161, r: 99, pool: 'retired' },              // 1-2
+  { base: 3251, r: 101, pool: 'pack' },                                                         // 3  RB Gibbs (rushing leader)
+  { base: 3128, r: 99, pool: 'retired' },                                                       // 4
+  { base: 3591, r: 101, pool: 'pack' },                                                         // 5  WR Smith-Njigba (receiving leader)
+  { base: 3216, r: 100, pool: 'retired' }, { base: 3397, r: 99, pool: 'retired' }, { base: 3081, r: 99, pool: 'retired' }, { base: 3363, r: 99, pool: 'retired' }, // 6-9
+  { base: 3256, r: 99, pool: 'pack' },                                                          // 10 OL Sewell
+  { base: 3295, r: 101, pool: 'retired' }, { base: 3277, r: 100, pool: 'retired' }, { base: 3349, r: 99, pool: 'retired' }, { base: 3581, r: 99, pool: 'retired' }, // 11-14
+  { base: 3246, r: 99, pool: 'pack' },                                                          // 15 CB Surtain
+  { base: 3283, r: 99, pool: 'retired' }, { base: 3558, r: 99, pool: 'retired' },               // 16-17
+  { base: 3231, r: 98, pool: 'free' }, { base: 3081, r: 99, pool: 'free' }, { base: 3581, r: 99, pool: 'free' },  // 18-20 Pass free: K Aubrey, TE McBride, LB Warner
+  { base: 3124, r: 100, pool: 'pass' }, { base: 3587, r: 100, pool: 'pass' }, { base: 3295, r: 101, pool: 'pass' }, // 21-23 Pass premium: S Hamilton, HC Shanahan, DL W. Anderson Jr.
+  { base: 3182, r: 101, pool: 'pass' },                                                         // 24 Pass premium finale: WR Chase
+  { base: 3231, r: 98, pool: 'retired' },                                                       // 25
 ];
+// slot index (in FROST_CARDS) for each lineup spot, in TE.LINEUP order
+const FROST_XI_SLOTS = [0, 3, 5, 24, 19, 10, 23, 20, 15, 21, 18, 22];
 const FROST = {
   name: 'Frostbite',
   start: 1796878800000, // Dec 10 2026, 12:00am Eastern
@@ -39,7 +44,9 @@ const FROST = {
     c.id = id;
   });
 })();
-const frostIds = (pool) => FROST_CARDS.filter((c) => c.id !== undefined && (!pool || c.pool === pool)).map((c) => c.id);
+const frostIds = (pool) => FROST_CARDS.filter((c) => c.id !== undefined && (pool ? c.pool === pool : c.pool !== 'retired')).map((c) => c.id);
+const frostXI = () => FROST_XI_SLOTS.map((k) => FROST_CARDS[k].id);
+const frostField = (opts) => `<div class="turf ft-turf">${FIELD_LINES}${fieldSlots(frostXI(), opts || {})}</div>`;
 const frostLive = () => Date.now() >= FROST.start && Date.now() < FROST.end;
 // In normal packs Frostbite cards are VERY rare: chance per pack (the Christmas Cup doubles it).
 // The Frostbite pack itself always has one (pack.frost in PACKS).
@@ -165,14 +172,16 @@ function PassScreen() {
 const FROST_POS = ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'CB', 'S', 'K'];
 function FrostTeamScreen() {
   App.g = null;
-  const coll = Store.data.coll || {}, ids = frostIds();
+  const coll = Store.data.coll || {}, ids = frostXI();
   const have = ids.filter((id) => coll[id]).length;
-  const where = { pack: 'Packs', free: 'Free Pass', pass: 'Premium Pass' };
+  const where = { pack: 'Frostbite packs', free: 'Free Pass', pass: 'Premium Pass' };
   const el = go(`
     <div class="topbar"><button class="icon-btn" id="back">${ico('back', 20)}</button><h1 class="d" style="margin:0">Frostbite Team</h1></div>
     <div class="bp-hero ft-hero"><div class="bp-flakes"></div><small>WINTER 2026 · IN-FORM PLAYERS</small><b>${have} <span>/ ${ids.length} collected</span></b>
-      <p>The players on fire this season, frozen into the best cards in CLUTCH: rated 98 to 102. Frostbite packs always have one. Every other pack has a tiny chance.</p></div>
-    ${FROST_POS.map((pos) => { const g = ids.filter((id) => TE.PLAYERS[id].pos === pos).sort((a, b) => TE.PLAYERS[b].r - TE.PLAYERS[a].r); return g.length ? `<div class="group-title">${pos}</div><div class="ft-grid">${g.map((id) => `<div class="ft-cell ${coll[id] ? 'own' : 'miss'}">${pcard(id, { cls: 'mini' })}<small>${coll[id] ? 'Collected' : where[TE.PLAYERS[id].pool]}</small></div>`).join('')}</div>` : ''; }).join('')}`);
+      <p>One player for every spot: the players on fire this season, frozen into the best cards in CLUTCH (98 to 102).</p></div>
+    ${frostField()}
+    <div class="group-title">Where to get them</div>
+    <div class="group">${ids.map((id) => { const p = TE.PLAYERS[id]; return `<div class="ft-row ${coll[id] ? 'own' : ''}"><span class="sr-ovr legend">${p.r}</span><div class="grow"><b>${esc(p.name)}</b><small>${p.pos} · ${coll[id] ? 'Collected' : where[p.pool]}</small></div>${coll[id] ? ico('check', 16) : ''}</div>`; }).join('')}</div>`);
   $('#back', el).addEventListener('click', () => goTab('play'));
   return el;
 }

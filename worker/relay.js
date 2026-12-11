@@ -1,3 +1,5 @@
+import { handleShop, Shop } from './shop.js';
+export { Shop };
 // CLUTCH online rooms relay. The site's own server, so friends play works on any network that can open
 // clutchgame.app (no public brokers, no odd ports that school/work Wi-Fi blocks).
 // Each room code is one Durable Object. Phones open wss://clutchgame.app/ws/CODE and speak a tiny
@@ -80,6 +82,7 @@ export default {
     const url = new URL(req.url);
     const m = url.pathname.match(/^\/ws\/([A-Z0-9]{5})$/);
     if (m) return env.ROOM.get(env.ROOM.idFromName(m[1])).fetch(req);
+    if (url.pathname.startsWith('/api/shop/')) return handleShop(req, env);
     return env.ASSETS.fetch(req);
   },
 };

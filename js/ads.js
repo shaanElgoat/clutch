@@ -61,7 +61,7 @@ const Ads = {
   },
   // a short ad at a natural break (after a game). Respects the rules above; never blocks the game.
   between(name) {
-    if (!Ads.on()) return;
+    if (!Ads.on() || (typeof Shop !== 'undefined' && Shop.noAds())) return;
     const d = Store.data;
     d.adGames = (d.adGames || 0) + 1; Store.save();
     if (d.adGames <= AD_RULES.freeGames) return;

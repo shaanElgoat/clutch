@@ -1547,3 +1547,31 @@ html, body { overflow-x: clip; }
 .home-guides b { font-size: 15px; } .home-guides p { margin: 2px 0 10px; font-size: 13px; font-weight: 600; color: #6b7390; }
 .home-guides div { display: flex; flex-wrap: wrap; gap: 6px; }
 .home-guides a { font-size: 12.5px; font-weight: 700; color: #2f5ef0; background: #eef2ff; padding: 5px 10px; border-radius: 999px; text-decoration: none; }
+
+/* ===== SHOP (real-money) ===== */
+.shop-entry { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 14px; border-radius: 20px; background: linear-gradient(135deg, #fff4d6, #fff); border: 1px solid #ffd77a; box-shadow: var(--shadow); margin-bottom: 14px; }
+.shop-entry b { display: block; font-size: 15px; } .shop-entry small { color: var(--mute); font-weight: 600; font-size: 12.5px; }
+.shop-entry .fp-ic { background: linear-gradient(135deg, #ffcf4d, #ff8a1a); color: #fff; }
+.shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 8px; }
+.shop-grid.three { grid-template-columns: repeat(3, 1fr); }
+.shop-it { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 8px 12px; border-radius: 20px; background: #fff; border: 1px solid var(--line, #e6e9f2); box-shadow: var(--shadow); text-align: center; }
+.shop-it b { font-size: 17px; font-weight: 900; } .shop-it small { color: var(--mute); font-weight: 600; font-size: 11.5px; line-height: 1.25; }
+.shop-ic { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(135deg, #ffe17a, #f0a500); color: #fff; margin-bottom: 4px; }
+.shop-price { margin-top: 8px; padding: 7px 14px; border-radius: 999px; background: linear-gradient(135deg, #5b8cff, #2f5ef0); color: #fff; font-weight: 900; font-size: 14px; box-shadow: 0 4px 0 #1f43b8; }
+.shop-tag { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 3px 10px; border-radius: 999px; background: var(--red, #ff4d5e); color: #fff; font-size: 11px; font-weight: 900; }
+.pack-art.mini { width: 62px; height: 84px; border-radius: 10px; margin-bottom: 6px; font-size: 9px; }
+.pack-art.mini b { font-size: 11px; }
+.pass-card { position: relative; padding: 18px; border-radius: 24px; color: #fff; background: linear-gradient(140deg, #141a33 0%, #2a2140 55%, #6b4a00 100%); box-shadow: 0 14px 34px rgba(20, 26, 51, .35); margin: 6px 0 14px; overflow: hidden; }
+.pass-card::after { content: ''; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(#ffcf4d88, transparent 70%); }
+.pass-top { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 900; }
+.pass-card ul { margin: 10px 0 14px; padding-left: 20px; font-weight: 700; font-size: 14px; line-height: 1.7; }
+.pass-card .btn.primary { background: linear-gradient(135deg, #ffe17a, #f0a500); color: #1d1300; box-shadow: 0 5px 0 #a86f00; }
+.pass-fine { margin: 8px 0 0; font-size: 11.5px; font-weight: 600; opacity: .75; text-align: center; }
+.pass-on { font-weight: 800; color: #ffe17a; margin: 0 0 8px; }
+.pass-badge { display: inline-block; padding: 3px 9px; border-radius: 8px; background: linear-gradient(135deg, #ffe17a, #f0a500); color: #1d1300; font-size: 12px; font-weight: 900; letter-spacing: .08em; vertical-align: middle; }
+.pass-badge.sm { font-size: 9.5px; padding: 2px 6px; border-radius: 6px; }
+.linkish { background: none; border: 0; padding: 0; color: var(--blue, #2f5ef0); font-weight: 800; text-decoration: underline; font-size: inherit; }
+.group-title .linkish { margin-left: 8px; font-size: 12px; text-transform: none; letter-spacing: 0; }
+table.odds { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 6px 0 8px; }
+table.odds th, table.odds td { padding: 7px 4px; border-bottom: 1px solid #eef0f6; text-align: center; vertical-align: top; }
+table.odds td:first-child { text-align: left; }

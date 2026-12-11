@@ -49,7 +49,7 @@ function clubSeg(active) {
 function levelChip() {
   const xp = Store.data.xp, l = levelOf(xp), a = xpFor(l), b = xpFor(l + 1);
   const p = Math.round(((xp - a) / (b - a)) * 100);
-  return `<div class="lvl"><div class="badge" style="--p:${p}%"><span>${l}</span></div><div><small>Level ${l}</small><b>${esc(myName() === 'You' ? 'Rookie GM' : myName())}</b></div></div>`;
+  return `<div class="lvl"><div class="badge" style="--p:${p}%"><span>${l}</span></div><div><small>Level ${l}</small><b>${esc(myName() === 'You' ? 'Rookie GM' : myName())}${Shop.passOn() ? ' <span class="pass-badge sm">PASS</span>' : ''}</b></div></div>`;
 }
 const coinsChip = () => `<span class="coins">${ico('coin', 18)}<b data-coins>${Store.data.coins.toLocaleString()}</b></span>`;
 const greet = () => { const h = new Date().getHours(); return h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
@@ -719,6 +719,11 @@ function start() {
     }
     toast('That challenge link is broken');
   }
+  if (q.get('paid') || q.has('paycancel')) {
+    const paid = q.get('paid'); history.replaceState(null, '', location.pathname);
+    if (paid) setTimeout(() => Shop.afterPay(), 900); else setTimeout(() => toast('Checkout cancelled. No money was taken.'), 900);
+  } else if (Account.user) setTimeout(() => Shop.sync(), 4000); // anything bought on another device
+  Shop.check();
   if (q.get('room')) { App.pendingRoom = q.get('room').toUpperCase().slice(0, 5); history.replaceState(null, '', location.pathname); OnlineScreen(); if (window.__ldReady) window.__ldReady(); movedNotice(); return; }
   Streak.visit();   // count today before the home screen draws its streak chip
   goTab('play');

@@ -1639,3 +1639,12 @@ table.odds td:first-child { text-align: left; }
 :root[data-field="frozen"] .slot .empty { background: rgba(255,255,255,.75); color: #1a4fc0; }
 .bp-hero .btn:not(.bp-buy) { background: #fff; color: #1a4fc0; }
 .rw-stack .pack-art.mini span, .shop-it .pack-art.mini span { display: none; }
+
+/* Frostbite Team */
+.bp-team { position: relative; width: 100%; margin-top: 10px; padding: 10px; border-radius: 14px; border: 1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.16); color: #fff; font-weight: 900; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.bp-team.light { margin: 4px 0 12px; background: linear-gradient(135deg, #e8f6ff, #bfe6ff); color: #1a4fc0; border-color: #9fd8ff; }
+.ft-hero > b { font-size: 30px; }
+.ft-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 6px; }
+.ft-cell { text-align: center; } .ft-cell small { display: block; margin-top: 4px; font-size: 11px; font-weight: 800; color: var(--mute); }
+.ft-cell.own small { color: #1a4fc0; }
+.ft-cell.miss .pcard { filter: grayscale(.75) brightness(.92); opacity: .55; }

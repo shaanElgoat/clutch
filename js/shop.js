@@ -19,7 +19,7 @@ const SHOP_ITEMS = {
 const PACK_ODDS = {
   std: [['95+', '0.9%'], ['90–94', '12.1%'], ['85–89', '55.3%']],
   pro: [['95+', '25.4%'], ['90–94', '77.6%'], ['90+ card', '100%']],
-  frost: [['Frostbite card', '8% (16% in the Christmas Cup)'], ['87+ card', '100%']],
+  frost: [['Frostbite (98–102)', '100%'], ['87+ card', '100%']],
   leg: [['95+', '100%'], ['90–94', '5.0%'], ['85–89', '27.4%']],
   icon: [['95+', '100% (all 5)'], ['', ''], ['', '']],
 };
@@ -121,8 +121,8 @@ function ShopScreen() {
     <div class="topbar"><button class="icon-btn" id="back">${ico('back', 20)}</button><h1 class="d" style="margin:0">Shop</h1><span class="chip">${ico('coin', 14)} ${d.coins.toLocaleString()}</span></div>
     ${Pass.live() ? `<button class="pass-card" id="toPass">
       <div class="pass-top"><span class="pass-badge">PASS</span><b>Frostbite Pass</b></div>
-      <ul><li><b>14 Icon packs</b> + 11 Frostbite packs</li><li>4 exclusive <b>98–99 Frostbite</b> cards</li><li>115K coins + the Frozen Field</li><li>No ads, double daily coins, daily Pro pack</li></ul>
-      ${pass ? '<p class="pass-on">Premium unlocked · tap to claim</p>' : '<span class="btn primary big" style="width:100%;display:block">Premium · $2.99 (worth $30+)</span><p class="pass-fine">One-time for this season. The free track is open to everyone.</p>'}
+      <ul><li><b>4 Icon packs</b> + 3 Frostbite packs</li><li>4 exclusive <b>100–101 Frostbite</b> cards</li><li>53K coins + the Frozen Field</li><li>No ads, double daily coins, daily Pro pack</li></ul>
+      ${pass ? '<p class="pass-on">Premium unlocked · tap to claim</p>' : '<span class="btn primary big" style="width:100%;display:block">Premium · $2.99</span><p class="pass-fine">One-time for this season. The free track is open to everyone.</p>'}
     </button>` : ''}
     <div class="group-title">Coins</div>
     <div class="shop-grid">${['c1', 'c2', 'c3', 'c4'].map(coinCard).join('')}</div>

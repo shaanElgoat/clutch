@@ -4,10 +4,10 @@
 // them from the Me tab. Keep it SHORT: a 2-4 word title and 1-3 lines of under 10 words each.
 const UPDATES = [
   { id: 20, date: '2026-12-10', icon: 'snow', title: 'FROSTBITE is here', items: [
-    '25 new Frostbite cards: icy winter versions of real players, 90–99.',
-    'They are VERY rare: a 0.4% to 8% chance per pack. Odds double during the Christmas Cup.',
+    'The Frostbite Team: 26 players in the best form of the season, rated 98 to 102. The new best cards in the game.',
+    'Frostbite packs always have one. In every other pack they are very rare (doubled during the Christmas Cup).',
     'New Frostbite Pass: 25 tiers, free rewards for everyone, plus Premium.',
-    '4 Pass-only Frostbite cards, rated 98–99, and the Frozen Field.',
+    '4 Pass-only Frostbite cards (100–101) and the Frozen Field.',
   ] },
   { id: 19, date: '2026-12-09', icon: 'shield', title: 'Saving & friends fixed', items: [
     'Signed in on two phones? Your latest progress now loads on both.',

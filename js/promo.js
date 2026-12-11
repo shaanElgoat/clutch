@@ -8,19 +8,22 @@
 // roster data ever grows, add the new real players AFTER the promos, or the saves would point at the wrong cards.
 const PROMO_BASE = 3678;
 // base = id of the real 2026 card, r = Frostbite rating, pool: pack (in packs) · free (Pass free track) · pass (Pass premium only)
+// THE FROSTBITE TEAM: the players in the best form of the 2026 season (Dec 2026). The new best cards in the game: 98 to 102.
+// Slot order matters (ids): slots 18-20 are the free track, 21-24 the premium track; new slots go on the END.
 const FROST_CARDS = [
-  { base: 3110, r: 93, pool: 'pack' }, { base: 3528, r: 92, pool: 'pack' }, { base: 3646, r: 93, pool: 'pack' },   // QBs Jackson, Hurts, Daniels
-  { base: 3530, r: 94, pool: 'pack' }, { base: 3112, r: 93, pool: 'pack' },                                          // RBs Barkley, Henry
-  { base: 3436, r: 95, pool: 'pack' }, { base: 3454, r: 93, pool: 'pack' }, { base: 3183, r: 92, pool: 'pack' },   // WRs Jefferson, Brown, Higgins
-  { base: 3346, r: 91, pool: 'pack' }, { base: 3273, r: 90, pool: 'pack' },                                          // TEs Kelce, Kraft
-  { base: 3348, r: 92, pool: 'pack' },                                                                                // OL Trey Smith
-  { base: 3578, r: 95, pool: 'pack' }, { base: 3349, r: 94, pool: 'pack' }, { base: 3118, r: 92, pool: 'pack' },   // DL Bosa, Jones, Hendrickson
-  { base: 3121, r: 91, pool: 'pack' },                                                                                // LB Roquan Smith
-  { base: 3563, r: 91, pool: 'pack' }, { base: 3210, r: 90, pool: 'pack' },                                          // CB Ramsey, Ward
-  { base: 3089, r: 91, pool: 'pack' },                                                                                // S Budda Baker
-  { base: 3269, r: 91, pool: 'free' }, { base: 3542, r: 91, pool: 'free' }, { base: 3264, r: 91, pool: 'free' },   // Pass free: Jacobs, Baun, Joseph
-  { base: 3124, r: 98, pool: 'pass' }, { base: 3402, r: 99, pool: 'pass' }, { base: 3182, r: 99, pool: 'pass' },   // Pass premium: Hamilton, Garrett, Chase
-  { base: 3341, r: 98, pool: 'pass' },                                                                                // Pass premium finale: Mahomes
+  { base: 3569, r: 102, pool: 'pack' }, { base: 3179, r: 100, pool: 'pack' }, { base: 3161, r: 99, pool: 'pack' },  // QBs Purdy (MVP leader), Burrow, C. Williams
+  { base: 3251, r: 101, pool: 'pack' }, { base: 3128, r: 99, pool: 'pack' },                                         // RBs Gibbs (rushing leader), J. Cook
+  { base: 3591, r: 101, pool: 'pack' }, { base: 3216, r: 100, pool: 'pack' }, { base: 3397, r: 99, pool: 'pack' },  // WRs Smith-Njigba (yards leader), Lamb, Nacua
+  { base: 3081, r: 99, pool: 'pack' }, { base: 3363, r: 99, pool: 'pack' },                                          // TEs McBride, Bowers
+  { base: 3256, r: 99, pool: 'pack' },                                                                                // OL Sewell
+  { base: 3295, r: 101, pool: 'pack' }, { base: 3277, r: 100, pool: 'pack' }, { base: 3349, r: 99, pool: 'pack' },  // DL W. Anderson Jr. (DPOY favourite), Parsons, C. Jones
+  { base: 3581, r: 99, pool: 'pack' },                                                                                // LB Warner
+  { base: 3246, r: 99, pool: 'pack' }, { base: 3283, r: 99, pool: 'pack' },                                          // CB Surtain, S McKinney
+  { base: 3558, r: 99, pool: 'pack' },                                                                                // DL T.J. Watt
+  { base: 3626, r: 98, pool: 'free' }, { base: 3137, r: 98, pool: 'free' }, { base: 3392, r: 98, pool: 'free' },    // Pass free: Cam Ward, Rousseau, Dicker
+  { base: 3124, r: 100, pool: 'pass' }, { base: 3127, r: 100, pool: 'pass' }, { base: 3182, r: 101, pool: 'pass' }, // Pass premium: Hamilton, Allen, Chase
+  { base: 3341, r: 101, pool: 'pass' },                                                                               // Pass premium finale: Mahomes
+  { base: 3231, r: 98, pool: 'pack' },                                                                                // K Aubrey
 ];
 const FROST = {
   name: 'Frostbite',
@@ -32,18 +35,19 @@ const FROST = {
   FROST_CARDS.forEach((c, i) => {
     const b = TE.PLAYERS[c.base];
     const id = PROMO_BASE + i;
-    TE.PLAYERS.push(Object.assign({}, b, { id, r: Math.min(99, c.r), era: 'frost', promo: 'frost', base: c.base, pool: c.pool }));
+    TE.PLAYERS.push(Object.assign({}, b, { id, r: c.r, era: 'frost', promo: 'frost', base: c.base, pool: c.pool }));
     c.id = id;
   });
 })();
 const frostIds = (pool) => FROST_CARDS.filter((c) => c.id !== undefined && (!pool || c.pool === pool)).map((c) => c.id);
 const frostLive = () => Date.now() >= FROST.start && Date.now() < FROST.end;
-// Frostbite cards are VERY rare: chance per pack. The Christmas Cup doubles every chance.
-const FROST_ODDS = { std: 0.004, pro: 0.008, leg: 0.015, icon: 0.03, frost: 0.08 };
+// In normal packs Frostbite cards are VERY rare: chance per pack (the Christmas Cup doubles it).
+// The Frostbite pack itself always has one (pack.frost in PACKS).
+const FROST_ODDS = { std: 0.004, pro: 0.008, leg: 0.015, icon: 0.03, };
 const frostEvery = () => typeof XEvent !== 'undefined' && XEvent.live() && frostLive();
 const frostChance = (packId) => (FROST_ODDS[packId] || 0) * (frostEvery() ? 2 : 1);
-// within a hit, a 90 is 6x as likely as a 95
-const FROST_W = { 90: 6, 91: 5, 92: 4, 93: 3, 94: 2, 95: 1 };
+// within a hit, a 98 is 8x as likely as the 102
+const FROST_W = { 98: 8, 99: 6, 100: 3, 101: 2, 102: 1 };
 const frostPick = () => {
   const ids = frostIds('pack'), w = (id) => FROST_W[TE.PLAYERS[id].r] || 1;
   let x = Math.random() * ids.reduce((a, id) => a + w(id), 0);
@@ -61,19 +65,21 @@ const TIER_XP = 200;
 // reward: {c: coins} | {p: [pack ids]} | {card: pid} | {field: theme prize flag, label}
 const fc = (i) => frostIds('free')[i], pc = (i) => frostIds('pass')[i];
 const PASS_FREE = [
-  { c: 2000 }, { p: ['std'] }, { p: ['pro'] }, { c: 3000 }, { card: fc(0) },
-  { p: ['pro'] }, { c: 4000 }, { p: ['frost'] }, { p: ['pro'] }, { card: fc(1) },
-  { c: 5000 }, { p: ['frost'] }, { p: ['leg'] }, { c: 5000 }, { card: fc(2) },
-  { p: ['pro'] }, { p: ['frost'] }, { c: 6000 }, { p: ['leg'] }, { p: ['frost'] },
-  { c: 8000 }, { p: ['icon'] }, { p: ['frost'] }, { c: 10000 }, { p: ['icon'] },
+  { c: 1500 }, { p: ['std'] }, { p: ['pro'] }, { c: 2000 }, { card: fc(0) },
+  { p: ['std'] }, { c: 2500 }, { p: ['pro'] }, { c: 3000 }, { card: fc(1) },
+  { p: ['pro'] }, { c: 3000 }, { p: ['leg'] }, { c: 4000 }, { card: fc(2) },
+  { p: ['pro'] }, { c: 4000 }, { p: ['leg'] }, { c: 5000 }, { p: ['frost'] },
+  { c: 5000 }, { p: ['leg'] }, { c: 6000 }, { p: ['icon'] }, { p: ['frost'] },
 ];
 const PASS_PREM = [
-  { p: ['icon'], c: 10000 }, { p: ['frost'] }, { c: 5000 }, { p: ['icon'] }, { p: ['frost', 'frost'] },
-  { c: 10000 }, { p: ['icon'] }, { card: pc(0) }, { p: ['frost'] }, { p: ['icon', 'icon'] },
-  { c: 15000 }, { p: ['frost', 'frost'] }, { p: ['icon'] }, { card: pc(1) }, { c: 20000 },
-  { p: ['icon', 'icon'] }, { p: ['frost', 'frost'] }, { card: pc(2) }, { p: ['icon'] }, { c: 25000 },
-  { p: ['frost', 'frost', 'frost'] }, { p: ['icon', 'icon'] }, { c: 30000 }, { p: ['icon', 'icon', 'icon'] }, { card: pc(3), field: 'frozenField', label: 'Frozen Field' },
+  { c: 5000 }, { p: ['pro'] }, { p: ['leg'] }, { c: 5000 }, { p: ['icon'] },
+  { p: ['pro', 'pro'] }, { c: 5000 }, { card: pc(0) }, { p: ['leg'] }, { p: ['frost'] },
+  { c: 8000 }, { p: ['icon'] }, { p: ['leg'] }, { card: pc(1) }, { c: 8000 },
+  { p: ['pro', 'pro'] }, { p: ['icon'] }, { card: pc(2) }, { p: ['frost'] }, { c: 10000 },
+  { p: ['leg', 'leg'] }, { p: ['icon'] }, { c: 12000 }, { p: ['frost'] }, { card: pc(3), field: 'frozenField', label: 'Frozen Field' },
 ];
+// premium totals: 4 Icon packs, 3 Frostbite packs, 5 Legend, 4 Pro, 53K coins, 4 exclusive 100-101 cards, the Frozen Field
+const PASS_PITCH = '4 Icon packs, 3 Frostbite packs, 4 exclusive 100–101 Frostbite cards, 53K coins, the Frozen Field + no ads.';
 
 const Pass = {
   live: () => Date.now() >= SEASON.start && Date.now() < SEASON.end,
@@ -141,7 +147,8 @@ function PassScreen() {
       <small>SEASON 1 · ENDS IN ${days}D ${hrs}H</small><b>Tier ${t} <span>/ ${SEASON.tiers}</span></b>
       <div class="bp-bar big"><i style="width:${t >= SEASON.tiers ? 100 : ((b.pts % TIER_XP) / TIER_XP) * 100}%"></i></div>
       <p>${t >= SEASON.tiers ? 'Pass complete!' : `${TIER_XP - (b.pts % TIER_XP)} XP to tier ${t + 1}. Every game you play earns XP.`}</p>
-      ${own ? '<div class="bp-owned">PREMIUM UNLOCKED</div>' : `<button class="btn primary big bp-buy" id="buy">Unlock Premium · $2.99</button><p class="bp-fine">One-time for this season. 14 Icon packs, 11 Frostbite packs, 4 exclusive 98–99 Frostbite cards, 115K coins, the Frozen Field + no ads. Worth over $30.</p>`}
+      ${own ? '<div class="bp-owned">PREMIUM UNLOCKED</div>' : `<button class="btn primary big bp-buy" id="buy">Unlock Premium · $2.99</button><p class="bp-fine">One-time for this season. ${PASS_PITCH}</p>`}
+      <button class="bp-team" data-act="frostteam">${ico('snow', 16)} See the Frostbite Team</button>
       ${Pass.ready() ? `<button class="btn big" id="all" style="width:100%;margin-top:8px">Claim all (${Pass.ready()})</button>` : ''}
     </div>
     <div class="bp-head"><span></span><b>FREE</b><b class="gold">PREMIUM</b></div>
@@ -151,5 +158,21 @@ function PassScreen() {
   const all = $('#all', el); if (all) all.addEventListener('click', () => { const out = Pass.claimAll(); if (out.length) { Sfx.achievement(); confetti(1200); toast(out.length + ' rewards claimed'); } PassScreen(); });
   $$('[data-t]', el).forEach((x) => x.addEventListener('click', () => { const out = Pass.claim(x.dataset.t, +x.dataset.i); if (out.length) { Sfx.coin(); toast(out.join(' · ')); } PassScreen(); }));
   const nx = $('.bp-row.next', el); if (nx) setTimeout(() => nx.scrollIntoView({ block: 'center' }), 60);
+  return el;
+}
+
+// ======================= THE FROSTBITE TEAM =======================
+const FROST_POS = ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'CB', 'S', 'K'];
+function FrostTeamScreen() {
+  App.g = null;
+  const coll = Store.data.coll || {}, ids = frostIds();
+  const have = ids.filter((id) => coll[id]).length;
+  const where = { pack: 'Packs', free: 'Free Pass', pass: 'Premium Pass' };
+  const el = go(`
+    <div class="topbar"><button class="icon-btn" id="back">${ico('back', 20)}</button><h1 class="d" style="margin:0">Frostbite Team</h1></div>
+    <div class="bp-hero ft-hero"><div class="bp-flakes"></div><small>WINTER 2026 · IN-FORM PLAYERS</small><b>${have} <span>/ ${ids.length} collected</span></b>
+      <p>The players on fire this season, frozen into the best cards in CLUTCH: rated 98 to 102. Frostbite packs always have one. Every other pack has a tiny chance.</p></div>
+    ${FROST_POS.map((pos) => { const g = ids.filter((id) => TE.PLAYERS[id].pos === pos).sort((a, b) => TE.PLAYERS[b].r - TE.PLAYERS[a].r); return g.length ? `<div class="group-title">${pos}</div><div class="ft-grid">${g.map((id) => `<div class="ft-cell ${coll[id] ? 'own' : 'miss'}">${pcard(id, { cls: 'mini' })}<small>${coll[id] ? 'Collected' : where[TE.PLAYERS[id].pool]}</small></div>`).join('')}</div>` : ''; }).join('')}`);
+  $('#back', el).addEventListener('click', () => goTab('play'));
   return el;
 }

@@ -19,7 +19,7 @@ const SHOP_ITEMS = {
 const PACK_ODDS = {
   std: [['95+', '0.9%'], ['90–94', '12.1%'], ['85–89', '55.3%']],
   pro: [['95+', '25.4%'], ['90–94', '77.6%'], ['90+ card', '100%']],
-  frost: [['Frostbite', '100%'], ['87+ card', '100%'], ['95+', '≈30%']],
+  frost: [['Frostbite card', '8% (16% in the Christmas Cup)'], ['87+ card', '100%']],
   leg: [['95+', '100%'], ['90–94', '5.0%'], ['85–89', '27.4%']],
   icon: [['95+', '100% (all 5)'], ['', ''], ['', '']],
 };
@@ -107,7 +107,8 @@ const Shop = {
 
 function oddsTable() {
   return `<table class="odds"><tr><th>Pack</th><th colspan="3">Chance per pack</th></tr>${PACKS.map((p) => `<tr><td><b>${p.name}</b></td>${(PACK_ODDS[p.id] || []).map(([k, v]) => `<td>${k ? `${esc(k)}<br><b>${v}</b>` : ''}</td>`).join('')}</tr>`).join('')}</table>
-    <p class="mute" style="font-size:12px">Chance that a pack contains at least one card in that rating range. Measured by opening 100,000 of each.</p>`;
+    <p class="mute" style="font-size:12px">Chance that a pack contains at least one card in that rating range. Measured by opening 100,000 of each.</p>
+    ${typeof FROST_ODDS !== 'undefined' && frostLive() ? `<p class="mute" style="font-size:12px"><b>Frostbite card chance per pack:</b> ${PACKS.filter((k) => FROST_ODDS[k.id]).map((k) => `${k.name} ${+(frostChance(k.id) * 100).toFixed(1)}%`).join(' · ')}${frostEvery() ? ' (doubled for the Christmas Cup)' : ''}.</p>` : ''}`;
 }
 function showOdds() { modal(`<h2 class="d">Pack odds</h2>${oddsTable()}<button class="btn primary big" data-close style="width:100%">Got it</button>`, null, 'sheet'); }
 

@@ -439,7 +439,7 @@ const PACKS = [
   { id: 'std', name: 'Standard', cost: 600, n: 5, min: 0, grad: 'linear-gradient(150deg,#5b8cff,#2f5ef0)', blurb: '5 cards' },
   { id: 'pro', name: 'Pro', cost: 1800, n: 5, min: 90, grad: 'linear-gradient(150deg,#ffcf4d,#ff8a1a)', blurb: '5 cards · one 90+ guaranteed' },
   { id: 'leg', name: 'Legend', cost: 4800, n: 3, min: 95, grad: 'linear-gradient(150deg,#a78bff,#ff3d7f)', blurb: '3 cards · one 95+ guaranteed' },
-  { id: 'frost', name: 'Frostbite', cost: 12000, n: 4, frost: 1, mins: [87], promo: true, grad: 'linear-gradient(150deg,#e8f6ff 0%,#7cc8ff 45%,#1b4fb8 100%)', blurb: '4 cards · 1 Frostbite + one 87+' },
+  { id: 'frost', name: 'Frostbite', cost: 12000, n: 4, mins: [87], promo: true, grad: 'linear-gradient(150deg,#e8f6ff 0%,#7cc8ff 45%,#1b4fb8 100%)', blurb: '4 cards · one 87+ · best Frostbite odds' },
   { id: 'icon', name: 'Icon', cost: 21000, n: 5, mins: [95, 95, 95, 95, 95], grad: 'linear-gradient(150deg,#1a1a2e 0%,#3a2b00 45%,#ffcf4d 100%)', blurb: '5 cards · every card 95+', icon: true },
 ];
 function rollPack(pack) {
@@ -453,10 +453,10 @@ function rollPack(pack) {
     return pool[0].id;
   };
   const out = [];
-  // Frostbite: the Frostbite pack always has one, and during the Christmas Cup every pack does
-  const frostN = typeof frostIds === 'function' ? Math.max(pack.frost || 0, frostEvery() ? 1 : 0) : 0;
-  const fpool = frostN ? frostIds('pack') : [];
-  for (let k = 0; k < frostN && fpool.length; k++) { const id = fpool[Math.floor(Math.random() * fpool.length)]; if (out.indexOf(id) < 0) out.push(id); else k--; }
+  // Frostbite: a very rare pull (see FROST_ODDS); higher-rated Frostbite cards are rarer still
+  const frostHit = typeof frostChance === 'function' && frostLive() && Math.random() < frostChance(pack.id);
+  if (frostHit) out.push(frostPick());
+  const frostN = frostHit ? 1 : 0;
   (pack.mins || (pack.min ? [pack.min] : [])).forEach((m) => {
     for (let k = 0; k < 20; k++) { const id = draw((p) => p.r >= m); if (out.indexOf(id) < 0) { out.push(id); break; } }
   });

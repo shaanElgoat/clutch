@@ -5,7 +5,7 @@
 const UPDATES = [
   { id: 20, date: '2026-12-10', icon: 'snow', title: 'FROSTBITE is here', items: [
     '25 new Frostbite cards: icy winter versions of real players, 90–99.',
-    'Christmas Cup bonus: every pack has a Frostbite card until Christmas.',
+    'They are VERY rare: a 0.4% to 8% chance per pack. Odds double during the Christmas Cup.',
     'New Frostbite Pass: 25 tiers, free rewards for everyone, plus Premium.',
     '4 Pass-only Frostbite cards, rated 98–99, and the Frozen Field.',
   ] },

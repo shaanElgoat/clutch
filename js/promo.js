@@ -38,8 +38,18 @@ const FROST = {
 })();
 const frostIds = (pool) => FROST_CARDS.filter((c) => c.id !== undefined && (!pool || c.pool === pool)).map((c) => c.id);
 const frostLive = () => Date.now() >= FROST.start && Date.now() < FROST.end;
-// Christmas Cup bonus: while the event is live, EVERY pack holds at least one Frostbite card
+// Frostbite cards are VERY rare: chance per pack. The Christmas Cup doubles every chance.
+const FROST_ODDS = { std: 0.004, pro: 0.008, leg: 0.015, icon: 0.03, frost: 0.08 };
 const frostEvery = () => typeof XEvent !== 'undefined' && XEvent.live() && frostLive();
+const frostChance = (packId) => (FROST_ODDS[packId] || 0) * (frostEvery() ? 2 : 1);
+// within a hit, a 90 is 6x as likely as a 95
+const FROST_W = { 90: 6, 91: 5, 92: 4, 93: 3, 94: 2, 95: 1 };
+const frostPick = () => {
+  const ids = frostIds('pack'), w = (id) => FROST_W[TE.PLAYERS[id].r] || 1;
+  let x = Math.random() * ids.reduce((a, id) => a + w(id), 0);
+  for (const id of ids) { x -= w(id); if (x <= 0) return id; }
+  return ids[0];
+};
 const isPromo = (pid) => !!(TE.PLAYERS[pid] && TE.PLAYERS[pid].promo);
 
 // ======================= SEASON PASS =======================

@@ -5,7 +5,13 @@
 // Players see the new ones once, the next time they open the game, and can scroll back through
 // them from the Me tab. Keep it SHORT: a 2-4 word title and 1-3 lines of under 10 words each.
 const UPDATES = [
-  { id: 20, date: '2026-12-10', icon: 'snow', title: 'FROSTBITE is here', cards: typeof frostIds === 'function' ? frostIds().slice().sort((a, b) => TE.PLAYERS[b].r - TE.PLAYERS[a].r) : [], items: [
+  { id: 21, date: '2026-12-10', icon: 'snow', title: 'Meet the Frostbite Team', cards: typeof frostIds === 'function' ? frostIds().slice().sort((a, b) => TE.PLAYERS[b].r - TE.PLAYERS[a].r) : [], items: [
+    '26 players in the best form of the 2026 season, now the best cards in CLUTCH: rated 98 to 102.',
+    'Purdy 102 · Gibbs, Smith-Njigba, Will Anderson Jr., Chase and Mahomes 101.',
+    'Brand-new cards: each starts at its own rating and gets +1 per extra copy, up to +3 (a maxed Purdy is 105).',
+    'Frostbite packs always have one. Swipe the cards below to see the whole team.',
+  ] },
+  { id: 20, date: '2026-12-10', icon: 'snow', title: 'FROSTBITE is here', items: [
     'The Frostbite Team: 26 players in the best form of the season, rated 98 to 102. The new best cards in the game.',
     'Frostbite packs always have one. In every other pack they are very rare (doubled during the Christmas Cup).',
     'They are brand-new cards: they start at their own rating and go up to +3 from copies of the same Frostbite card.',

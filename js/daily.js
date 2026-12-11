@@ -115,7 +115,7 @@ function GridGame(practiceSeed) {
 // =====================================================================
 const SIDE = (pos) => (['QB', 'RB', 'WR', 'TE', 'OL'].indexOf(pos) >= 0 ? 'off' : ['DL', 'LB', 'CB', 'S'].indexOf(pos) >= 0 ? 'def' : 'st');
 function mysteryTarget(seed) {
-  const pool = TE.PLAYERS.filter((p) => p.r >= 87 && p.pos !== 'K');
+  const pool = TE.PLAYERS.filter((p) => p.r >= 87 && p.pos !== 'K' && !p.promo);
   return pool[Math.floor(TE.rng('who:' + seed)() * pool.length)].id;
 }
 function compareGuess(gid, tid) {
@@ -386,7 +386,7 @@ function Packs() {
     ${freePackReady() ? `<button class="free-pack" id="free"><div class="fp-ic">${ico('coin', 28)}</div><div class="grow"><b>Daily coins: +${DAILY_COINS * (Shop.passOn() ? 2 : 1)}</b><small>Free coins every day. Spend them on packs.</small></div><span class="chip on">Claim</span></button>` : ''}
     ${Ads.on() && Ads.packsLeft() ? `<button class="free-pack ad-entry" id="adpack"><div class="fp-ic">${ico('play', 26)}</div><div class="grow"><b>Watch an ad: free Standard pack</b><small>${Ads.packsLeft()} left today</small></div><span class="chip on">Watch</span></button>` : ''}
     ${Obj.data().packs.length ? `<div class="group-title">Your packs</div><div class="owned-packs">${Obj.data().packs.map((id, k) => { const p = PACKS.find((x) => x.id === id); return p ? `<button class="owned" data-own="${k}"><div class="pack-art" style="background:${p.grad}"><div class="pa-shine"></div><span>CLUTCH</span><b>${p.name}</b></div><small>Open</small></button>` : ''; }).join('')}</div><div class="group-title">Buy packs</div>` : ''}
-    <div class="packs">${PACKS.map((p, i) => `<div class="packcard"><div class="pack-art" style="background:${p.grad}"><div class="pa-shine"></div><span>CLUTCH</span><b>${p.name}</b></div>
+    <div class="packs">${PACKS.map((p, i) => (p.promo && !frostLive()) ? '' : `<div class="packcard"><div class="pack-art" style="background:${p.grad}"><div class="pa-shine"></div><span>CLUTCH</span><b>${p.name}</b></div>
       <div class="pk-info"><b>${p.name} pack</b><small>${p.blurb}</small><button class="btn ${d.coins >= p.cost ? 'primary' : ''} small" data-pack="${i}" ${d.coins >= p.cost ? '' : 'disabled'}>${ico('coin', 16)} ${p.cost.toLocaleString()}</button></div></div>`).join('')}</div>
     <button class="free-pack mk-entry" data-act="market"><div class="fp-ic">${ico('users', 26)}</div><div class="grow"><b>Transfer Market</b><small>Buy and sell cards with real players.</small></div><span class="chip on">Open</span></button>
     <button class="free-pack ti-entry" data-act="tradein"><div class="fp-ic">${ico('dice', 26)}</div><div class="grow"><b>Trade-In</b><small>Swap 5 spare cards for a mystery pack. Feeling lucky?</small></div><span class="chip on">Try it</span></button>

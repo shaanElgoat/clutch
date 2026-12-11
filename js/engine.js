@@ -619,7 +619,7 @@
     const xi = [], used = new Set();
     LINEUP.forEach((s) => {
       let b = null;
-      PLAYERS.forEach((p) => { if (used.has(p.name) || p.pos !== s.pos) return; if (!b || p.r > b.r) b = p; });
+      PLAYERS.forEach((p) => { if (p.promo || used.has(p.name) || p.pos !== s.pos) return; if (!b || p.r > b.r) b = p; });
       xi.push(b.id); used.add(b.name);
     });
     return (DREAM = xi);

@@ -3,6 +3,12 @@
 // Players see the new ones once, the next time they open the game, and can scroll back through
 // them from the Me tab. Keep it SHORT: a 2-4 word title and 1-3 lines of under 10 words each.
 const UPDATES = [
+  { id: 20, date: '2026-12-10', icon: 'snow', title: 'FROSTBITE is here', items: [
+    '25 new Frostbite cards: icy winter versions of real players, 90–99.',
+    'Christmas Cup bonus: every pack has a Frostbite card until Christmas.',
+    'New Frostbite Pass: 25 tiers, free rewards for everyone, plus Premium.',
+    '4 Pass-only Frostbite cards, rated 98–99, and the Frozen Field.',
+  ] },
   { id: 19, date: '2026-12-09', icon: 'shield', title: 'Saving & friends fixed', items: [
     'Signed in on two phones? Your latest progress now loads on both.',
     'A phone with an old save can no longer write over newer progress.',

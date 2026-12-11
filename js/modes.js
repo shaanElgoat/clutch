@@ -217,7 +217,7 @@ function GamedayGame(xi, opp, diff, opts) {
 const HL_LOOK = {};
 function hlFace(name, cat) {
   if (!HL_LOOK[name]) {
-    const ps = TE.PLAYERS.filter((p) => p.name === name).sort((a, b) => b.r - a.r);
+    const ps = TE.PLAYERS.filter((p) => p.name === name && !p.promo).sort((a, b) => b.r - a.r);
     HL_LOOK[name] = ps.length ? { team: TE.DATA.TEAMS[ps[0].team], pos: ps[0].pos } : null;
   }
   const f = HL_LOOK[name];

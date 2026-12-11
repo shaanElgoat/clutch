@@ -14,6 +14,7 @@ function connPeople() {
   if (CONN_PEOPLE) return CONN_PEOPLE;
   const by = {};
   TE.PLAYERS.forEach((p) => {
+    if (p.promo) return;
     const k = p.name;
     const x = by[k] || (by[k] = { name: p.name, first: p.name.split(' ')[0], teams: new Set(), eras: new Set(), pos: new Set(), r: 0 });
     x.teams.add(p.team); x.eras.add(p.era); x.pos.add(p.pos); x.r = Math.max(x.r, p.r);

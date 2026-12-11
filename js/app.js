@@ -65,6 +65,7 @@ function Home() {
   const el = go(`
     <div class="home-head">${levelChip()}<span class="grow"></span>${streakChip()}${coinsChip()}</div>
     ${xmasBanner()}
+    ${passBanner()}
 
     ${grBanner()}
     ${continueStrip(['season', 'daily', 'challenge', 'party', 'duel', 'cap', 'gameday', 'drill', 'kick', 'hl'])}
@@ -302,7 +303,7 @@ function startOnline(st, me) {
 // ================= BINDER =================
 function Cards() {
   App.g = null;
-  const c = Store.data.coll, total = TE.PLAYERS.length, have = Object.keys(c).length;
+  const c = Store.data.coll, total = TE.PLAYERS.length, have = Object.keys(c).filter((id) => TE.PLAYERS[id]).length;
   const legends = TE.PLAYERS.filter((p) => p.r >= 95), haveL = legends.filter((p) => c[p.id]).length;
   const el = go(`
     ${clubSeg('binder')}
@@ -370,7 +371,7 @@ function Trophies() {
 function Profile() {
   App.g = null;
   const d = Store.data, xp = d.xp, l = levelOf(xp), a = xpFor(l), b = xpFor(l + 1);
-  const sw = { xmas: 'repeating-linear-gradient(135deg,#1f8a4c 0 10px,#c8323b 10px 20px)', candy: 'repeating-linear-gradient(135deg,#ffffff 0 8px,#e2283a 8px 16px)', eve: 'radial-gradient(circle at 30% 30%,#ffd75a 0 2px,transparent 3px),radial-gradient(circle at 70% 60%,#fff 0 1.5px,transparent 2.5px),linear-gradient(#1b2d6b,#0b1433)', day: 'linear-gradient(#3cbc55,#34ad4b)', night: 'linear-gradient(#155a3a,#0b2a1c)', snow: 'linear-gradient(#f3f8fc,#d6e4ef)', retro: 'linear-gradient(#d9822b,#b9661a)', gold: 'linear-gradient(#ffe48a,#e9b82a)' };
+  const sw = { frozen: 'radial-gradient(circle at 30% 30%,#fff 0 2px,transparent 3px),linear-gradient(160deg,#e8f6ff,#7cc8ff 60%,#2d6fd6)', xmas: 'repeating-linear-gradient(135deg,#1f8a4c 0 10px,#c8323b 10px 20px)', candy: 'repeating-linear-gradient(135deg,#ffffff 0 8px,#e2283a 8px 16px)', eve: 'radial-gradient(circle at 30% 30%,#ffd75a 0 2px,transparent 3px),radial-gradient(circle at 70% 60%,#fff 0 1.5px,transparent 2.5px),linear-gradient(#1b2d6b,#0b1433)', day: 'linear-gradient(#3cbc55,#34ad4b)', night: 'linear-gradient(#155a3a,#0b2a1c)', snow: 'linear-gradient(#f3f8fc,#d6e4ef)', retro: 'linear-gradient(#d9822b,#b9661a)', gold: 'linear-gradient(#ffe48a,#e9b82a)' };
   const el = go(`
     <div class="topbar"><h2 class="d grow">Me</h2>${coinsChip()}</div>
     <div class="hero-card"><div class="row">${levelChip()}<div class="grow"></div><div class="mute" style="font-weight:700;font-size:12px">${xp - a} / ${b - a} XP</div></div>
@@ -607,7 +608,7 @@ function redeemCode(raw) {
 
 // ================= BOOT =================
 const ACTIONS = {
-  home: () => goTab(App.tab || 'play'), streak: () => StreakSheet(), xmas: () => EventScreen(), tour: () => startTour(), dailytab: () => goTab('games'), duel: () => runOr('duel', DuelStart), cap: () => runOr('cap', CapStart), binder: Cards, goals: Objectives, invite: () => InviteScreen(), grinfo: () => grInfo(), updates: () => UpdatesScreen(), market: () => TransferMarket(), tradein: () => TradeIn(), conn: () => ConnectionsGame(), help: Help, quit: () => quitDraft(), season: () => runOr('season', () => SeasonSetup('quick')), daily: () => (Runs.get('daily') ? resumeRun('daily') : openDaily()), gameday: () => runOr('gameday', GamedayStart),
+  home: () => goTab(App.tab || 'play'), streak: () => StreakSheet(), xmas: () => EventScreen(), pass: () => PassScreen(), tour: () => startTour(), dailytab: () => goTab('games'), duel: () => runOr('duel', DuelStart), cap: () => runOr('cap', CapStart), binder: Cards, goals: Objectives, invite: () => InviteScreen(), grinfo: () => grInfo(), updates: () => UpdatesScreen(), market: () => TransferMarket(), tradein: () => TradeIn(), conn: () => ConnectionsGame(), help: Help, quit: () => quitDraft(), season: () => runOr('season', () => SeasonSetup('quick')), daily: () => (Runs.get('daily') ? resumeRun('daily') : openDaily()), gameday: () => runOr('gameday', GamedayStart),
   hl: () => runOr('hl', WhosBetter), friends: FriendsMenu, party: () => runOr('party', PartySetup), online: () => OnlineScreen(),
   club: () => ClubScreen(), grid: () => GridGame(), who: () => MysteryGame(), drill: () => (Runs.get('drill') ? resumeRun('drill') : DrillStart()), kick: () => runOr('kick', KickIt), packs: Packs,
 };

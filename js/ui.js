@@ -57,6 +57,7 @@ const THEMES = [
   { id: 'xmas', name: 'Christmas Field', lvl: 1, prize: 'xmasField', need: '1st' },
   { id: 'candy', name: 'Candy Cane Field', lvl: 1, prize: 'xmasCandy', need: 'Top 3' },
   { id: 'eve', name: 'Christmas Eve Field', lvl: 1, prize: 'xmasEve', need: 'Top 5' },
+  { id: 'frozen', name: 'Frozen Field', lvl: 1, prize: 'frozenField', need: 'Frostbite Pass' },
 ];
 function applyTheme() { document.documentElement.dataset.field = Store.data.theme || 'day'; }
 
@@ -378,6 +379,13 @@ function pcard(pid, opts) {
   const hide = opts.blind || opts.hideRating;
   const tier = hide ? 'hidden' : tierOf(r);
   const light = lightColor(team.c1);
+  if (p.promo === 'frost') return `<div class="pcard promo-frost ${pen ? 'oop' : ''} ${opts.cls || ''}">
+    <div class="pc-bg"></div><div class="pf-flakes"></div><div class="pf-shine"></div>
+    <div class="pc-top"><div class="pc-rt">${hide ? '?' : r}</div><div class="pc-pos">${p.pos}</div></div>
+    ${opts.stars ? `<div class="pc-stars">${'★'.repeat(opts.stars)}</div>` : mod ? `<div class="pc-mod ${mod > 0 ? 'up' : 'down'}">${mod > 0 ? '+' : '−'}${Math.abs(mod)}</div>` : ''}
+    <div class="pf-ic">${ico('snow', 16)}</div>
+    <div class="pc-plate"><div class="pc-name">${esc(opts.big ? p.name : shortName(p.name))}</div><div class="pc-era">${team.id} · FROSTBITE</div></div>
+  </div>`;
   return `<div class="pcard t-${tier} ${pen ? 'oop' : ''} ${light ? 'lightbg' : ''} ${opts.cls || ''}" style="--c1:${team.c1};--c2:${team.c2}">
     <div class="pc-bg"></div><div class="pc-mono">${team.id}</div><div class="pc-stripe"></div>
     <div class="pc-top"><div class="pc-rt">${hide ? '?' : r}</div><div class="pc-pos">${p.pos}</div></div>
@@ -431,11 +439,12 @@ const PACKS = [
   { id: 'std', name: 'Standard', cost: 600, n: 5, min: 0, grad: 'linear-gradient(150deg,#5b8cff,#2f5ef0)', blurb: '5 cards' },
   { id: 'pro', name: 'Pro', cost: 1800, n: 5, min: 90, grad: 'linear-gradient(150deg,#ffcf4d,#ff8a1a)', blurb: '5 cards · one 90+ guaranteed' },
   { id: 'leg', name: 'Legend', cost: 4800, n: 3, min: 95, grad: 'linear-gradient(150deg,#a78bff,#ff3d7f)', blurb: '3 cards · one 95+ guaranteed' },
+  { id: 'frost', name: 'Frostbite', cost: 12000, n: 4, frost: 1, mins: [87], promo: true, grad: 'linear-gradient(150deg,#e8f6ff 0%,#7cc8ff 45%,#1b4fb8 100%)', blurb: '4 cards · 1 Frostbite + one 87+' },
   { id: 'icon', name: 'Icon', cost: 21000, n: 5, mins: [95, 95, 95, 95, 95], grad: 'linear-gradient(150deg,#1a1a2e 0%,#3a2b00 45%,#ffcf4d 100%)', blurb: '5 cards · every card 95+', icon: true },
 ];
 function rollPack(pack) {
   const w = (r) => (r >= 95 ? 0.12 : r >= 90 ? 0.6 : r >= 85 ? 2 : r >= 80 ? 4 : 6);
-  const pool = TE.PLAYERS;
+  const pool = TE.PLAYERS.filter((p) => !p.promo);
   const tot = pool.reduce((a, p) => a + w(p.r), 0);
   const draw = (filter) => {
     if (filter) { const f = pool.filter(filter); return f[Math.floor(Math.random() * f.length)].id; }
@@ -444,10 +453,14 @@ function rollPack(pack) {
     return pool[0].id;
   };
   const out = [];
+  // Frostbite: the Frostbite pack always has one, and during the Christmas Cup every pack does
+  const frostN = typeof frostIds === 'function' ? Math.max(pack.frost || 0, frostEvery() ? 1 : 0) : 0;
+  const fpool = frostN ? frostIds('pack') : [];
+  for (let k = 0; k < frostN && fpool.length; k++) { const id = fpool[Math.floor(Math.random() * fpool.length)]; if (out.indexOf(id) < 0) out.push(id); else k--; }
   (pack.mins || (pack.min ? [pack.min] : [])).forEach((m) => {
     for (let k = 0; k < 20; k++) { const id = draw((p) => p.r >= m); if (out.indexOf(id) < 0) { out.push(id); break; } }
   });
-  while (out.length < pack.n) { const id = draw(); if (out.indexOf(id) < 0) out.push(id); }
+  while (out.length < Math.max(pack.n, frostN + 1)) { const id = draw(); if (out.indexOf(id) < 0) out.push(id); }
   return out.sort(() => Math.random() - 0.5).sort((a, b) => TE.PLAYERS[a].r - TE.PLAYERS[b].r);
 }
 const dupeValue = (r) => (r >= 95 ? 400 : r >= 90 ? 150 : r >= 85 ? 60 : 25);

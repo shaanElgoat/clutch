@@ -1575,3 +1575,67 @@ html, body { overflow-x: clip; }
 table.odds { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 6px 0 8px; }
 table.odds th, table.odds td { padding: 7px 4px; border-bottom: 1px solid #eef0f6; text-align: center; vertical-align: top; }
 table.odds td:first-child { text-align: left; }
+
+/* ===== FROSTBITE promo cards ===== */
+.pcard.promo-frost { background: #0e2a66; box-shadow: 0 6px 18px -4px rgba(40,120,255,.55); }
+.pcard.promo-frost .pc-bg { inset: 0; background: radial-gradient(120% 70% at 25% 0%, #ffffff 0%, #bfe6ff 22%, #5aa9ff 52%, #1a4fc0 80%, #0b2363 100%); }
+.pcard.promo-frost .pf-flakes { position: absolute; inset: 0 0 30% 0; z-index: 1; opacity: .9; pointer-events: none;
+  background-image: radial-gradient(circle, #fff 0 1.4px, transparent 2px), radial-gradient(circle, rgba(255,255,255,.85) 0 1px, transparent 1.6px), radial-gradient(circle, rgba(255,255,255,.6) 0 .8px, transparent 1.3px),
+    linear-gradient(160deg, rgba(255,255,255,.35) 0%, transparent 35%), conic-gradient(from 200deg at 80% 105%, transparent 0 20deg, rgba(255,255,255,.18) 20deg 34deg, transparent 34deg 60deg, rgba(255,255,255,.12) 60deg 70deg, transparent 70deg);
+  background-size: 29cqw 23cqw, 17cqw 31cqw, 11cqw 13cqw, 100% 100%, 100% 100%; background-position: 3cqw 5cqw, 11cqw 2cqw, 6cqw 9cqw, 0 0, 0 0; animation: frostfall 9s linear infinite; }
+@keyframes frostfall { from { background-position: 3cqw 5cqw, 11cqw 2cqw, 6cqw 9cqw, 0 0, 0 0; } to { background-position: 7cqw 51cqw, 9cqw 64cqw, 10cqw 35cqw, 0 0, 0 0; } }
+.pcard.promo-frost .pf-shine { position: absolute; inset: 0; z-index: 2; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.55) 46%, transparent 60%); background-size: 260% 100%; animation: shine 3.2s ease-in-out infinite; pointer-events: none; }
+.pcard.promo-frost::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 2.4cqw; z-index: 5; pointer-events: none;
+  background: linear-gradient(135deg, #ffffff, #9fd8ff 30%, #2f7bff 55%, #e6f6ff 75%, #6fc2ff);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.pcard.promo-frost .pc-top { color: #fff; } .pcard.promo-frost .pc-rt { text-shadow: 0 0 6cqw rgba(120,200,255,.9), 0 2cqw 4cqw rgba(0,30,90,.5); }
+.pcard.promo-frost .pc-pos { background: rgba(255,255,255,.3); }
+.pcard.promo-frost .pf-ic { position: absolute; top: 7cqw; right: 7cqw; z-index: 4; width: 17cqw; height: 17cqw; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.9); color: #1a4fc0; }
+.pcard.promo-frost .pf-ic svg { width: 11cqw; height: 11cqw; }
+.pcard.promo-frost .pc-plate { background: linear-gradient(180deg, #eaf7ff, #c9e9ff); }
+.pcard.promo-frost .pc-name { color: #0b2363; } .pcard.promo-frost .pc-era { color: #2f6fe0; font-weight: 900; letter-spacing: .08em; }
+
+/* ===== SEASON PASS ===== */
+.bp-banner, .bp-hero { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; width: 100%; margin: 10px 0 4px; padding: 16px; border-radius: 22px; text-align: left; color: #fff;
+  background: linear-gradient(135deg, #0b2363 0%, #1a4fc0 55%, #6fc2ff 100%); box-shadow: 0 10px 26px -8px rgba(26,79,192,.6); border: 0; }
+.bp-flakes { position: absolute; inset: 0; pointer-events: none; opacity: .5; background-image: radial-gradient(#fff 1.2px, transparent 1.8px), radial-gradient(#fff .8px, transparent 1.3px); background-size: 22px 22px, 37px 31px; background-position: 0 0, 11px 7px; animation: snow 9s linear infinite; }
+.bp-banner .grow { position: relative; display: flex; flex-direction: column; }
+.bp-banner small, .bp-hero small { font-size: 11px; font-weight: 900; letter-spacing: .12em; color: #cfeaff; }
+.bp-banner b { font-size: 19px; font-weight: 900; }
+.bp-bar { position: relative; height: 8px; border-radius: 99px; background: rgba(255,255,255,.22); overflow: hidden; margin-top: 6px; }
+.bp-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: linear-gradient(90deg, #fff, #ffe17a); }
+.bp-bar.big { height: 12px; margin: 10px 0 6px; }
+.bp-claim { position: relative; padding: 8px 12px; border-radius: 99px; background: #ffe17a; color: #1d1300; font-weight: 900; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 0 #b98a00; }
+.bp-claim.soft { background: rgba(255,255,255,.22); color: #fff; box-shadow: none; }
+.bp-hero { flex-direction: column; align-items: stretch; padding: 18px; }
+.bp-hero > * { position: relative; }
+.bp-hero > b { font-size: 34px; font-weight: 900; line-height: 1.05; } .bp-hero > b span { font-size: 18px; opacity: .7; }
+.bp-hero p { margin: 4px 0 0; font-weight: 700; font-size: 13px; color: #e2f2ff; }
+.bp-buy { width: 100%; margin-top: 12px; background: linear-gradient(135deg, #ffe17a, #f0a500) !important; color: #1d1300 !important; box-shadow: 0 5px 0 #a86f00 !important; }
+.bp-fine { font-size: 11.5px !important; opacity: .85; text-align: center; }
+.bp-owned { margin-top: 10px; text-align: center; padding: 8px; border-radius: 12px; background: rgba(255,225,122,.2); color: #ffe17a; font-weight: 900; letter-spacing: .1em; font-size: 13px; }
+.bp-head { display: grid; grid-template-columns: 34px 1fr 1fr; gap: 8px; margin: 16px 0 6px; font-size: 12px; font-weight: 900; letter-spacing: .1em; text-align: center; color: var(--mute); }
+.bp-head .gold { color: #d08a00; }
+.bp-track { display: flex; flex-direction: column; gap: 8px; }
+.bp-row { display: grid; grid-template-columns: 34px 1fr 1fr; gap: 8px; align-items: stretch; }
+.bp-num { display: grid; place-items: center; font-weight: 900; font-size: 15px; border-radius: 12px; background: #eef1f8; color: var(--mute); }
+.bp-row.got .bp-num { background: #1a4fc0; color: #fff; } .bp-row.next .bp-num { background: #ffe17a; color: #1d1300; }
+.bp-cell { position: relative; min-height: 96px; border-radius: 16px; background: #fff; border: 1px solid #e6e9f2; display: flex; align-items: center; justify-content: center; padding: 8px; box-shadow: var(--shadow); }
+.bp-cell.prem { background: linear-gradient(160deg, #fff8e0, #fff); border-color: #ffd77a; }
+.bp-cell.bp-locked > :first-child { opacity: .55; filter: saturate(.6); }
+.bp-cell.done > :first-child { opacity: .4; }
+.bp-take { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); padding: 5px 14px; border-radius: 99px; background: linear-gradient(135deg, #5b8cff, #2f5ef0); color: #fff; font-weight: 900; font-size: 12px; border: 0; box-shadow: 0 3px 0 #1f43b8; }
+.bp-tick, .bp-lock { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #10b981; color: #fff; }
+.bp-lock { background: #8a93a8; }
+.rw-stack { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.rw-stack .pack-art.mini { width: 40px; height: 54px; margin: 0; font-size: 6px; border-radius: 7px; } .rw-stack .pack-art.mini b { font-size: 7.5px; }
+.rw-x { font-style: normal; font-weight: 900; font-size: 13px; }
+.rw-coins { display: flex; align-items: center; gap: 3px; font-weight: 900; color: #b07a00; }
+.rw-card .pcard { width: 58px; }
+
+/* Frozen Field (Frostbite Pass premium reward) */
+:root[data-field="frozen"] .turf { background: linear-gradient(180deg, #eef9ff 0%, #bfe6ff 45%, #7cc8ff 100%) !important; }
+:root[data-field="frozen"] .turf::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .9; background-image: radial-gradient(#fff 1.3px, transparent 1.8px), linear-gradient(115deg, transparent 40%, rgba(255,255,255,.5) 50%, transparent 60%); background-size: 15px 15px, 300% 100%; animation: snow 7s linear infinite; }
+:root[data-field="frozen"] .slot .empty { background: rgba(255,255,255,.75); color: #1a4fc0; }
+.bp-hero .btn:not(.bp-buy) { background: #fff; color: #1a4fc0; }
+.rw-stack .pack-art.mini span, .shop-it .pack-art.mini span { display: none; }

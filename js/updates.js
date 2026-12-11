@@ -1,11 +1,14 @@
 'use strict';
 // WHAT'S NEW: every time the game changes, add an entry to the TOP of this list (highest id first).
+// Optional `cards: [card ids]` shows those cards in the update (new promo teams etc.).
+// The popup stays up for at least UPD_HOLD ms before it can be closed, so everyone actually reads it.
 // Players see the new ones once, the next time they open the game, and can scroll back through
 // them from the Me tab. Keep it SHORT: a 2-4 word title and 1-3 lines of under 10 words each.
 const UPDATES = [
-  { id: 20, date: '2026-12-10', icon: 'snow', title: 'FROSTBITE is here', items: [
+  { id: 20, date: '2026-12-10', icon: 'snow', title: 'FROSTBITE is here', cards: typeof frostIds === 'function' ? frostIds().slice().sort((a, b) => TE.PLAYERS[b].r - TE.PLAYERS[a].r) : [], items: [
     'The Frostbite Team: 26 players in the best form of the season, rated 98 to 102. The new best cards in the game.',
     'Frostbite packs always have one. In every other pack they are very rare (doubled during the Christmas Cup).',
+    'They are brand-new cards: they start at their own rating and go up to +3 from copies of the same Frostbite card.',
     'New Frostbite Pass: 25 tiers, free rewards for everyone, plus Premium.',
     '4 Pass-only Frostbite cards (100–101) and the Frozen Field.',
   ] },
@@ -88,7 +91,8 @@ const UPDATES = [
 const latestUpdate = () => (UPDATES[0] ? UPDATES[0].id : 0);
 const fmtUpdDate = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleString('en-US', { month: 'short', day: 'numeric' }); };
 const updCard = (u, fresh) => `<div class="upd ${fresh ? 'fresh' : ''}"><div class="upd-head"><div class="mc-ic ${fresh ? 'blue' : 'violet'}">${ico(u.icon || 'sparkle', 18)}</div><div class="grow"><b>${esc(u.title)}</b><small>${fmtUpdDate(u.date)}</small></div>${fresh ? '<span class="upd-new">NEW</span>' : ''}</div>
-  <ul>${u.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
+  <ul>${u.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>${u.cards && u.cards.length ? `<div class="upd-cards">${u.cards.map((id) => `<div>${pcard(id, { cls: 'mini' })}</div>`).join('')}</div>` : ''}</div>`;
+const UPD_HOLD = 4000;
 
 // on open: show what changed since this player last looked (brand-new players skip the history)
 function checkUpdates() {
@@ -101,7 +105,17 @@ function checkUpdates() {
     d.seenUpdate = top; Store.save();
     modal(`<div class="center"><div class="intro-ic" style="margin:0 auto 8px;background:linear-gradient(135deg,#5b8cff,#2f5ef0)">${ico('sparkle', 26)}</div><h2 class="d" style="margin:0 0 10px">What's new</h2></div>
       <div class="upd-list">${fresh.map((u) => updCard(u, true)).join('')}</div>
-      <button class="btn primary big" data-close style="width:100%;margin-top:12px">Got it</button>`, null, 'sheet');
+      <button class="btn primary big" id="updOk" disabled style="width:100%;margin-top:12px">Got it (${UPD_HOLD / 1000})</button>`, (bg) => {
+      // no closing for the first UPD_HOLD ms: tapping outside does nothing, the button counts down
+      const ok = $('#updOk', bg), t0 = Date.now();
+      bg.addEventListener('click', (e) => { if (Date.now() - t0 < UPD_HOLD) e.stopImmediatePropagation(); }, true);
+      const tick = setInterval(() => {
+        const left = Math.ceil((UPD_HOLD - (Date.now() - t0)) / 1000);
+        if (!document.body.contains(bg)) return clearInterval(tick);
+        if (left > 0) { ok.textContent = `Got it (${left})`; return; }
+        clearInterval(tick); ok.disabled = false; ok.textContent = 'Got it'; ok.setAttribute('data-close', '');
+      }, 200);
+    }, 'sheet');
     Sfx.select();
   }, 1600);
 }

@@ -1648,3 +1648,6 @@ table.odds td:first-child { text-align: left; }
 .ft-cell { text-align: center; } .ft-cell small { display: block; margin-top: 4px; font-size: 11px; font-weight: 800; color: var(--mute); }
 .ft-cell.own small { color: #1a4fc0; }
 .ft-cell.miss .pcard { filter: grayscale(.75) brightness(.92); opacity: .55; }
+.upd-cards { display: flex; gap: 8px; overflow-x: auto; padding: 10px 2px 4px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+.upd-cards > div { flex: 0 0 78px; scroll-snap-align: start; }
+.upd-cards .pcard { width: 78px; }

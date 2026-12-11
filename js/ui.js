@@ -131,7 +131,8 @@ function unlock(id) {
 // card levels: every extra pull of the same PLAYER adds a star (max 3), whichever of his cards it was
 // (a 2020 Mahomes and a 2026 Mahomes merge). Each star is +1 rating in My Club, on all his cards.
 let PERSON = null;
-const personKey = (pid) => { const p = TE.PLAYERS[pid]; return p.name + '|' + p.pos; };
+// promo cards (Frostbite...) are their own card: they start at their own rating and level up only from copies of themselves
+const personKey = (pid) => { const p = TE.PLAYERS[pid]; return p.promo ? 'promo|' + pid : p.name + '|' + p.pos; };
 function personCards(pid) {
   if (!PERSON) { PERSON = {}; TE.PLAYERS.forEach((p) => { (PERSON[personKey(p.id)] = PERSON[personKey(p.id)] || []).push(p.id); }); }
   return PERSON[personKey(pid)] || [pid];

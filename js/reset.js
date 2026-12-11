@@ -40,7 +40,7 @@ function grBestOvr(d) {
   if (!mine.length) return 0;
   const lvl = (pid) => {
     const p = TE.PLAYERS[pid];
-    const pulls = TE.PLAYERS.filter((x) => x.name === p.name && x.pos === p.pos).reduce((a, x) => a + (coll[x.id] || 0), 0);
+    const pulls = (p.promo ? [p] : TE.PLAYERS.filter((x) => !x.promo && x.name === p.name && x.pos === p.pos)).reduce((a, x) => a + (coll[x.id] || 0), 0);
     return Math.max(0, Math.min(3, pulls - 1));
   };
   const order = ['QB', 'K', 'HC', 'OL', 'TE', 'RB', 'S', 'LB', 'DL', 'CB', 'WR'];

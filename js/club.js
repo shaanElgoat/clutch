@@ -130,7 +130,7 @@ function ClubScreen() {
       <button class="btn primary big" id="play" ${clubReady() ? '' : 'disabled'}>${ico('shield', 18)} ${!clubReady() ? `Fill all 12 spots (${filled}/12)` : c.match ? 'Rivals: finish your match' : 'Rivals'}</button>
       <div class="two"><button class="btn" id="auto">${ico('sparkle', 18)} Auto-build</button><button class="btn" id="gd" ${clubReady() ? '' : 'disabled'}>${ico('clipboard', 18)} Gameday</button></div>
       <div class="two">${filled < 12 ? `<button class="btn" data-act="packs">${ico('pack', 18)} Get cards</button>` : `<button class="btn" data-act="binder">${ico('cards', 18)} Binder</button>`}<button class="btn" id="sell">${ico('coin', 18)} Sell cards</button></div>
-      <button class="btn" id="lvup" style="width:100%;margin-top:8px">${ico('star', 18)} Level up players</button>
+      <button class="lvup-big" id="lvup"><span class="lv-ic">${ico('star', 30)}</span><span class="grow"><b>Level up players</b><small>+1 rating per level · max 3 · 75K coins</small></span><span class="lv-go">${ico('chevron', 22)}</span></button>
       <button class="btn" data-act="market">${ico('users', 18)} Transfer Market</button>
     </div>
     <div class="section-title">This season</div>

@@ -112,7 +112,7 @@
           "t"
         ],
         "$lid": {
-          ".write": "auth != null && $lid.matches(/^[a-z0-9]{8,20}$/) && ((!data.exists() && newData.child('s').val() === auth.uid) || (data.exists() && data.child('s').val() === auth.uid && !newData.exists() && (!data.child('b').exists() || data.child('p').val() === true)))",
+          ".write": "auth != null && $lid.matches(/^[a-z0-9]{8,20}$/) && ((!data.exists() && newData.child('s').val() === auth.uid && auth.token.email_verified === true && !auth.token.email.contains('+')) || (data.exists() && data.child('s').val() === auth.uid && !newData.exists() && (!data.child('b').exists() || data.child('p').val() === true)))",
           ".validate": "newData.hasChildren(['s', 'pid', 'price', 't'])",
           "s": {
             ".validate": "newData.isString()"
@@ -134,7 +134,7 @@
             ".validate": "newData.val() === data.parent().child('t').val() + 3600000 || newData.val() === data.parent().child('t').val() + 7200000 || newData.val() === data.parent().child('t').val() + 18000000"
           },
           "b": {
-            ".write": "auth != null && !data.exists() && newData.val() === auth.uid && auth.uid !== data.parent().child('s').val() && data.parent().child('x').exists() && now < data.parent().child('x').val()",
+            ".write": "auth != null && auth.token.email_verified === true && !auth.token.email.contains('+') && !data.exists() && newData.val() === auth.uid && auth.uid !== data.parent().child('s').val() && data.parent().child('x').exists() && now < data.parent().child('x').val()",
             ".validate": "newData.isString()"
           },
           "bn": {
@@ -165,7 +165,7 @@
       "$code": {
         ".read": "auth != null && root.child('invites').child($code).val() === auth.uid",
         "$uid": {
-          ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('invites').child($code).exists() && root.child('invites').child($code).val() !== auth.uid && !root.child('users').child(auth.uid).child('ref').exists()",
+          ".write": "auth != null && auth.token.email_verified === true && !auth.token.email.contains('+') && auth.uid === $uid && !data.exists() && root.child('invites').child($code).exists() && root.child('invites').child($code).val() !== auth.uid && !root.child('users').child(auth.uid).child('ref').exists()",
           ".validate": "newData.val() === now"
         }
       }

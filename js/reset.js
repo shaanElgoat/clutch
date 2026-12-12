@@ -141,16 +141,17 @@ const Invite = {
   async claim(raw) {
     const c = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (c.length !== 6) return { ok: false, msg: 'Invite codes are 6 letters and numbers.' };
-    if (Store.data.refUsed) return { ok: false, msg: "You've already used a friend's code." };
+    if (Store.data.refUsed || localStorage.getItem('clutch_ref')) return { ok: false, msg: "You've already used a friend's code." };
     if (c === Store.data.invCode) return { ok: false, msg: "That's your own code. Send it to a friend!" };
     try {
       const owner = await Invite.req('invites/' + c);
       if (!owner) return { ok: false, msg: "That code doesn't exist." };
       if (owner === Account.user.uid) return { ok: false, msg: "That's your own code. Send it to a friend!" };
       await Invite.req('', { method: 'PATCH', body: JSON.stringify({ [`refs/${c}/${Account.user.uid}`]: { '.sv': 'timestamp' }, [`users/${Account.user.uid}/ref`]: c }) });
-    } catch (e) { return { ok: false, msg: e.denied ? "Couldn't use that code (this account may have used one already)." : "Couldn't connect. Try again." }; }
+    } catch (e) { return { ok: false, msg: e.denied ? "Couldn't use that code. Friend codes need a verified email, once per account." : "Couldn't connect. Try again." }; }
     const o = Obj.data(); INV_PACKS.forEach((p) => o.packs.push(p));
     Store.data.refUsed = c; delete Store.data.pendingRef; Store.save();
+    try { localStorage.setItem('clutch_ref', c); } catch (_) {}
     Track.ev('invite_used', c);
     return { ok: true, msg: `+2 free Pro packs! Your friend gets 2 too.` };
   },

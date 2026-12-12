@@ -400,7 +400,11 @@ function Profile() {
   let taps = 0;
   $('#setT', el).addEventListener('click', () => { if (++taps >= 5) StatsDash(); });
   const db = $('#dash', el); if (db) db.addEventListener('click', () => StatsDash());
-  rb.addEventListener('click', async () => {
+  rb.addEventListener('click', () => {
+    if (Account.enabled() && !(Account.user && Account.verified())) { requireVerified('codes', () => { Profile(); toast('Verified! Type your code again.'); }); return; }
+    runCode();
+  });
+  const runCode = async () => {
     const m = $('#rmsg', el), raw = ri.value;
     const show = (r) => { m.textContent = r.msg; m.style.color = r.ok ? 'var(--mint)' : 'var(--red)'; };
     let r = redeemCode(raw);
@@ -422,7 +426,7 @@ function Profile() {
     }
     show(r);
     if (r.ok) { ri.value = ''; Profile(); toast(r.msg); }
-  });
+  };
   ri.addEventListener('keydown', (e) => { if (e.key === 'Enter') rb.click(); });
   $('#nm', el).addEventListener('input', (e) => { d.name = e.target.value.slice(0, 14); Store.save(); });
   $$('[data-tg]', el).forEach((b2) => b2.addEventListener('click', () => { const k = b2.dataset.tg; d[k] = !d[k]; b2.classList.toggle('on', d[k]); Store.save(); Sfx.tap(); }));
@@ -591,12 +595,15 @@ function redeemCode(raw) {
   if (!code) return { ok: false, msg: 'Type a code first.' };
   const d = Store.data, key = String(TE.hash('clutch-code:' + code));
   d.redeemed = d.redeemed || [];
-  if (d.redeemed.includes(key)) return { ok: false, msg: "You've already used that code." };
+  // codes are once per DEVICE too, not just per account (new accounts on the same phone can't reuse them)
+  let dev = []; try { dev = JSON.parse(localStorage.getItem('clutch_codes')) || []; } catch (_) {}
+  if (d.redeemed.includes(key) || dev.includes(key)) return { ok: false, msg: "You've already used that code." };
   const prize = REDEEM_CODES[key];
   if (!prize) return { ok: false, msg: "That code isn't valid." };
   if (prize.from && todayKey() < prize.from) return { ok: false, msg: "That code isn't live yet. Try again tomorrow!" };
   if (prize.until && todayKey() > prize.until) return { ok: false, msg: 'That code has expired.' };
   d.redeemed.push(key);
+  try { dev.push(key); localStorage.setItem('clutch_codes', JSON.stringify(dev)); } catch (_) {}
   Track.ev('code', code);
   const pk = prize.pack ? PACKS.find((p) => p.id === prize.pack) : null;
   const coins = typeof prize === 'number' ? prize : prize.coins || 0;

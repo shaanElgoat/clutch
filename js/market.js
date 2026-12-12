@@ -72,7 +72,7 @@ function mkNews(news) {
 setTimeout(() => { if (typeof Account !== 'undefined' && Account.user) Market.sync(); }, 5000);
 
 function TransferMarket(tab, f) {
-  requireAccount('Transfer Market', () => mkScreen(tab, f));
+  requireVerified('the Transfer Market', () => mkScreen(tab, f));
 }
 async function mkScreen(tab, f) {
   App.g = null;

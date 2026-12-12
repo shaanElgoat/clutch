@@ -16,6 +16,7 @@ const AUTH_ERR = {
   TOO_MANY_ATTEMPTS_TRY_LATER: 'Too many tries. Wait a minute and try again.',
   USER_DISABLED: 'This account has been disabled.',
   CREDENTIAL_TOO_OLD_LOGIN_AGAIN: 'Please sign in again first.',
+  TOO_MANY_ATTEMPTS: 'Too many emails sent. Wait a few minutes and try again.',
 };
 
 const Account = {
@@ -122,13 +123,28 @@ const Account = {
     }, 'sheet');
   },
   async signUp(email, pass, name) {
+    if (/\+/.test(email.split('@')[0] || '')) throw new Error('Use your normal email address (without a + in it).');
     const j = await Account.call('signUp', { email, password: pass, returnSecureToken: true });
     Account.set(j);
     if (name) { Store.data.name = name.slice(0, 14); Store.save(); }
     Track.ev('signup');
     Account.synced = true; Account.user.dirty = true;
     await Account.push();
+    Account.sendVerify().catch(() => {});
   },
+  // EMAIL VERIFICATION. New accounts get a link by email. Until it's tapped, the account can play everything but
+  // can't use codes, friend codes or the Transfer Market (people were making throwaway accounts with made-up emails,
+  // using codes on them, then buying their own cards). The database rules check the same thing on the server
+  // (auth.token.email_verified), so it can't be skipped by editing the app.
+  claims() { try { const p = Account.user.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(p)))); } catch (_) { return {}; } },
+  verified: () => !!(Account.user && Account.claims().email_verified === true && !/\+/.test((Account.user.email || '').split('@')[0])),
+  async sendVerify() {
+    const t = await Account.token(); if (!t) throw new Error('Please sign in again first.');
+    await Account.call('sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: t });
+    Account.user.vsent = Date.now(); Account.keep();
+  },
+  // the token only says "verified" after it's refreshed, so force a refresh
+  async recheck() { if (!Account.user) return false; Account.user.exp = 0; await Account.token(); return Account.verified(); },
   async signIn(email, pass) {
     const j = await Account.call('signInWithPassword', { email, password: pass, returnSecureToken: true });
     const same = Account.user && Account.user.uid === (j.localId || j.user_id);
@@ -254,6 +270,34 @@ function wireAccountBox(el) {
 }
 
 // some features need an account (the Transfer Market): guests are told why and offered sign-up right there
+// account AND a verified email (codes, friend codes, Transfer Market)
+function requireVerified(feature, then) {
+  requireAccount(feature, async () => {
+    if (Account.verified() || (await Account.recheck().catch(() => false))) { then(); return; }
+    VerifySheet(feature, then);
+  }, `To stop fake accounts, ${feature} need${/s$/.test(feature) ? '' : 's'} a free account with a verified email.`);
+}
+function VerifySheet(feature, then) {
+  const u = Account.user, plus = /\+/.test((u.email || '').split('@')[0]);
+  const bg = modal(`<div class="center"><div class="intro-ic" style="margin:0 auto 10px;background:linear-gradient(135deg,#5b8cff,#2f5ef0)">${ico('lock', 26)}</div>
+    <h2 class="d">Verify your email</h2>
+    ${plus ? `<p>Emails with a <b>+</b> in them can't be used for ${esc(feature)}. Make an account with your normal email address.</p>`
+      : `<p>To use ${esc(feature)}, confirm your email. We sent a link to <b>${esc(u.email || '')}</b>. Tap it, then come back here.</p><p class="mute" style="font-size:12.5px;font-weight:700">Can't find it? Check your spam or junk folder.</p>`}</div>
+    <p id="vmsg" class="center" style="font-weight:700;min-height:18px;margin:6px 0"></p>
+    ${plus ? '' : `<button class="btn primary big" id="vok" style="width:100%">I've verified</button><button class="btn" id="vre" style="width:100%;margin-top:8px">Send the email again</button>`}
+    <button class="btn small" data-close style="margin:8px auto 0;display:block">Later</button>`, null, 'sheet');
+  if (plus) return;
+  const msg = (t, ok) => { const m = $('#vmsg', bg); m.textContent = t; m.style.color = ok ? 'var(--mint)' : 'var(--red)'; };
+  if (!u.vsent || Date.now() - u.vsent > 10 * 60e3) Account.sendVerify().catch((e) => msg(e.message));
+  const done = async () => {
+    if (!(await Account.recheck().catch(() => false))) return false;
+    bg.remove(); document.removeEventListener('visibilitychange', onVis); Sfx.good(); toast('Email verified!'); Track.ev('verified'); then(); return true;
+  };
+  const onVis = () => { if (!document.hidden && document.body.contains(bg)) done(); };
+  document.addEventListener('visibilitychange', onVis);
+  $('#vok', bg).addEventListener('click', async () => { msg('Checking…', true); if (!(await done())) msg("Not verified yet. Tap the link in the email first."); });
+  $('#vre', bg).addEventListener('click', async () => { try { await Account.sendVerify(); msg('Sent! Check your inbox (and spam).', true); } catch (e) { msg(e.message); } });
+}
 function requireAccount(feature, then, why) {
   if (!Account.enabled()) { toast(`${feature} is coming soon`); return; }
   if (Account.user) { then(); return; }

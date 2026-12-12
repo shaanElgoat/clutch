@@ -5,6 +5,11 @@
 // Players see the new ones once, the next time they open the game, and can scroll back through
 // them from the Me tab. Keep it SHORT: a 2-4 word title and 1-3 lines of under 10 words each.
 const UPDATES = [
+  { id: 24, date: '2026-12-11', icon: 'snow', title: 'Frostbite Pass is now 100 tiers', items: [
+    'The Pass grew from 25 to 100 tiers. Each tier takes a bit more XP, so there is more to chase all month.',
+    'Smaller rewards each tier, with the big ones on milestones: Frostbite cards at 25, 50 and 75 (free), and 30, 55, 80 and 100 (Premium).',
+    'Everything you already claimed is yours to keep.',
+  ] },
   { id: 23, date: '2026-12-11', icon: 'star', title: 'Level up your players', items: [
     'New in Club: Level up players. Each level is +1 rating in My Club, max 3 levels.',
     'Every duplicate you pack is a free level. Extra levels cost 75,000 coins each.',

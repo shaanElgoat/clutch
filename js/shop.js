@@ -121,7 +121,7 @@ function ShopScreen() {
     <div class="topbar"><button class="icon-btn" id="back">${ico('back', 20)}</button><h1 class="d" style="margin:0">Shop</h1><span class="chip">${ico('coin', 14)} ${d.coins.toLocaleString()}</span></div>
     ${Pass.live() ? `<button class="pass-card" id="toPass">
       <div class="pass-top"><span class="pass-badge">PASS</span><b>Frostbite Pass</b></div>
-      <ul><li><b>4 Icon packs</b> + 3 Frostbite packs</li><li>4 exclusive <b>100–101 Frostbite</b> cards</li><li>53K coins + the Frozen Field</li><li>No ads, double daily coins, daily Pro pack</li></ul>
+      <ul><li><b>${PREM_TOT.icon} Icon packs</b> + ${PREM_TOT.frost} Frostbite packs</li><li>${PREM_TOT.cards} exclusive <b>100–101 Frostbite</b> cards</li><li>${Math.round(PREM_TOT.c / 1000)}K coins + the Frozen Field</li><li>No ads, double daily coins, daily Pro pack</li></ul>
       ${pass ? '<p class="pass-on">Premium unlocked · tap to claim</p>' : '<span class="btn primary big" style="width:100%;display:block">Premium · $2.99</span><p class="pass-fine">One-time for this season. The free track is open to everyone.</p>'}
     </button>` : ''}
     <div class="group-title">Coins</div>

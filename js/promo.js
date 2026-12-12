@@ -67,32 +67,48 @@ const isPromo = (pid) => !!(TE.PLAYERS[pid] && TE.PLAYERS[pid].promo);
 // One pass per season. The free track is for everyone; the premium track (and the perks: no ads, double daily
 // coins, a free Pro pack a day, the PASS badge) unlock with a one-time $2.99 purchase for that season.
 // Progress = XP earned this season (every game already gives XP), TIER_XP per tier.
-const SEASON = { id: 's1', name: 'Frostbite Pass', start: FROST.start, end: FROST.end, tiers: 25 };
-const TIER_XP = 200;
+const SEASON = { id: 's1', name: 'Frostbite Pass', start: FROST.start, end: FROST.end, tiers: 100 };
+// 100 tiers (was 25 at launch, 200 XP each). Each tier is now 250 XP, so the whole pass is 25,000 XP.
+const TIER_XP = 250;
 // reward: {c: coins} | {p: [pack ids]} | {card: pid} | {field: theme prize flag, label}
 const fc = (i) => frostIds('free')[i], pc = (i) => frostIds('pass')[i];
-const PASS_FREE = [
-  { c: 1500 }, { p: ['std'] }, { p: ['pro'] }, { c: 2000 }, { card: fc(0) },
-  { p: ['std'] }, { c: 2500 }, { p: ['pro'] }, { c: 3000 }, { card: fc(1) },
-  { p: ['pro'] }, { c: 3000 }, { p: ['leg'] }, { c: 4000 }, { card: fc(2) },
-  { p: ['pro'] }, { c: 4000 }, { p: ['leg'] }, { c: 5000 }, { p: ['frost'] },
-  { c: 5000 }, { p: ['leg'] }, { c: 6000 }, { p: ['icon'] }, { p: ['frost'] },
-];
-const PASS_PREM = [
-  { c: 5000 }, { p: ['pro'] }, { p: ['leg'] }, { c: 5000 }, { p: ['icon'] },
-  { p: ['pro', 'pro'] }, { c: 5000 }, { card: pc(0) }, { p: ['leg'] }, { p: ['frost'] },
-  { c: 8000 }, { p: ['icon'] }, { p: ['leg'] }, { card: pc(1) }, { c: 8000 },
-  { p: ['pro', 'pro'] }, { p: ['icon'] }, { card: pc(2) }, { p: ['frost'] }, { c: 10000 },
-  { p: ['leg', 'leg'] }, { p: ['icon'] }, { c: 12000 }, { p: ['frost'] }, { card: pc(3), field: 'frozenField', label: 'Frozen Field' },
-];
-// premium totals: 4 Icon packs, 3 Frostbite packs, 5 Legend, 4 Pro, 53K coins, 4 exclusive 100-101 cards, the Frozen Field
-const PASS_PITCH = '4 Icon packs, 3 Frostbite packs, 4 exclusive 100–101 Frostbite cards, 53K coins, the Frozen Field + no ads.';
+// smaller rewards per tier; the big ones sit on milestones
+const PASS_FREE = Array.from({ length: 100 }, (_, i) => {
+  const t = i + 1;
+  const M = { 25: { card: fc(0) }, 50: { card: fc(1) }, 75: { card: fc(2) }, 60: { p: ['frost'] }, 90: { p: ['icon'] }, 100: { p: ['frost'] } };
+  if (M[t]) return M[t];
+  if (t % 10 === 0) return { p: ['leg'] };
+  if (t % 5 === 0) return { p: ['pro'] };
+  if (t % 3 === 0) return { p: ['std'] };
+  return { c: 500 + Math.floor(t / 20) * 250 };
+});
+const PASS_PREM = Array.from({ length: 100 }, (_, i) => {
+  const t = i + 1;
+  const M = { 30: { card: pc(0) }, 55: { card: pc(1) }, 80: { card: pc(2) }, 100: { card: pc(3), field: 'frozenField', label: 'Frozen Field' },
+    20: { p: ['icon'] }, 45: { p: ['icon'] }, 70: { p: ['icon'] }, 95: { p: ['icon'] }, 35: { p: ['frost'] }, 65: { p: ['frost'] }, 90: { p: ['frost'] } };
+  if (M[t]) return M[t];
+  if (t % 10 === 0) return { p: ['leg'] };
+  if (t % 4 === 0) return { p: ['pro'] };
+  return { c: 800 + Math.floor(t / 25) * 400 };
+});
+const passTot = (track) => track.reduce((a, rw) => { a.c += rw.c || 0; (rw.p || []).forEach((k) => { a[k] = (a[k] || 0) + 1; }); if (rw.card !== undefined) a.cards++; return a; }, { c: 0, cards: 0 });
+const PREM_TOT = passTot(PASS_PREM);
+const PASS_PITCH = `${PREM_TOT.icon} Icon packs, ${PREM_TOT.frost} Frostbite packs, ${PREM_TOT.cards} exclusive 100–101 Frostbite cards, ${Math.round(PREM_TOT.c / 1000)}K coins, the Frozen Field + no ads.`;
+// players who claimed rewards in the 25-tier version keep them. Their claimed tier numbers stay claimed, and an
+// exclusive card they already got from the old pass is swapped for coins so nobody gets it twice.
+const OLD_CARD_TIERS = { f: { 4: 0, 9: 1, 14: 2 }, p: { 7: 0, 13: 1, 17: 2, 24: 3 } };
 
 const Pass = {
   live: () => Date.now() >= SEASON.start && Date.now() < SEASON.end,
   data() {
     const d = Store.data;
-    if (!d.bp || d.bp.s !== SEASON.id) d.bp = { s: SEASON.id, pts: 0, cf: [], cp: [] };
+    if (!d.bp || d.bp.s !== SEASON.id) d.bp = { s: SEASON.id, pts: 0, cf: [], cp: [], v: 2, got: [] };
+    if (d.bp.v !== 2) { // from the 25-tier pass: remember which exclusive cards were already given
+      d.bp.got = [];
+      Object.entries(OLD_CARD_TIERS.f).forEach(([i, k]) => { if (d.bp.cf.includes(+i)) d.bp.got.push(fc(k)); });
+      Object.entries(OLD_CARD_TIERS.p).forEach(([i, k]) => { if (d.bp.cp.includes(+i)) d.bp.got.push(pc(k)); });
+      d.bp.v = 2;
+    }
     return d.bp;
   },
   owned: () => Store.data.passSeason === SEASON.id && Pass.live(),
@@ -104,8 +120,12 @@ const Pass = {
     const d = Store.data, out = [];
     if (rw.c) { d.coins += rw.c; out.push(`+${rw.c.toLocaleString()} coins`); }
     if (rw.p) { Obj.data().packs.push(...rw.p); out.push(rw.p.length + ' × ' + packName(rw.p[0]) + ' pack'); }
-    if (rw.card !== undefined) { d.coll[rw.card] = (d.coll[rw.card] || 0) + 1; out.push('Frostbite ' + TE.PLAYERS[rw.card].name); }
-    if (rw.field) { d[rw.field] = true; out.push(rw.label); }
+    if (rw.card !== undefined) {
+      const b = Pass.data();
+      if (b.got.includes(rw.card)) { d.coins += 10000; out.push('+10,000 coins (you already got Frostbite ' + TE.PLAYERS[rw.card].name + ')'); }
+      else { b.got.push(rw.card); d.coll[rw.card] = (d.coll[rw.card] || 0) + 1; out.push('Frostbite ' + TE.PLAYERS[rw.card].name); }
+    }
+    if (rw.field && !d[rw.field]) { d[rw.field] = true; out.push(rw.label); }
     return out;
   },
   claim(track, i) {

@@ -420,7 +420,7 @@ function PackOpen(pack) {
   const tags = cards.map((pid) => {
     const had = personPulls(pid), newCard = !coll[pid];
     if (!had) { coll[pid] = 1; return '<span class="newtag">NEW</span>'; }
-    if (had < 4) {
+    if (cardLevel(pid) < LVL_MAX) { // a dupe is a level (shares the 3 with bought levels)
       coll[pid] = (coll[pid] || 0) + 1;
       const lv = cardLevel(pid); if (lv >= 3) unlock('star3');
       return `<span class="lvltag">${newCard ? 'NEW · ' : ''}${'★'.repeat(lv)} LEVEL UP</span>`;

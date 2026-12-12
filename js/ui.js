@@ -139,7 +139,20 @@ function personCards(pid) {
 }
 // how many times you've pulled this player, across all his cards you still own
 const personPulls = (pid) => personCards(pid).reduce((a, id) => a + (Store.data.coll[id] || 0), 0);
-const cardLevel = (pid) => Math.max(0, Math.min(3, personPulls(pid) - 1));
+// LEVELS: max 3. Each duplicate pulled is +1, and each level bought with coins is +1 (LVL_COST), sharing the same 3.
+// e.g. packed him 3 times (2 dupes) = level 2, so only 1 more level can be bought.
+const LVL_MAX = 3, LVL_COST = 75000;
+const boughtLevels = (pid) => ((Store.data.lvlBuy || {})[personKey(pid)] || 0);
+const cardLevel = (pid) => { const n = personPulls(pid); return n ? Math.max(0, Math.min(LVL_MAX, n - 1 + boughtLevels(pid))) : 0; };
+const canBuyLevel = (pid) => personPulls(pid) > 0 && cardLevel(pid) < LVL_MAX;
+function buyLevel(pid) {
+  const d = Store.data;
+  if (!canBuyLevel(pid)) return { ok: false, msg: 'This player is already max level.' };
+  if (d.coins < LVL_COST) return { ok: false, msg: `You need ${LVL_COST.toLocaleString()} coins.` };
+  d.coins -= LVL_COST; d.lvlBuy = d.lvlBuy || {}; const k = personKey(pid); d.lvlBuy[k] = (d.lvlBuy[k] || 0) + 1;
+  Store.save(); Track.ev('level_buy', TE.PLAYERS[pid].name);
+  return { ok: true, lv: cardLevel(pid) };
+}
 const sellValue = (pid) => { const r = TE.PLAYERS[pid].r; return Math.round((r >= 95 ? 220 : r >= 90 ? 80 : r >= 85 ? 30 : 10) * (1 + 0.25 * Math.max(0, (Store.data.coll[pid] || 1) - 1))); };
 function levelMods(xi) { const m = {}; xi.forEach((pid) => { if (pid !== null && pid !== undefined && cardLevel(pid)) m[pid] = cardLevel(pid); }); return m; }
 // add drafted players to the binder and check team-building achievements

@@ -130,6 +130,7 @@ function ClubScreen() {
       <button class="btn primary big" id="play" ${clubReady() ? '' : 'disabled'}>${ico('shield', 18)} ${!clubReady() ? `Fill all 12 spots (${filled}/12)` : c.match ? 'Rivals: finish your match' : 'Rivals'}</button>
       <div class="two"><button class="btn" id="auto">${ico('sparkle', 18)} Auto-build</button><button class="btn" id="gd" ${clubReady() ? '' : 'disabled'}>${ico('clipboard', 18)} Gameday</button></div>
       <div class="two">${filled < 12 ? `<button class="btn" data-act="packs">${ico('pack', 18)} Get cards</button>` : `<button class="btn" data-act="binder">${ico('cards', 18)} Binder</button>`}<button class="btn" id="sell">${ico('coin', 18)} Sell cards</button></div>
+      <button class="btn" id="lvup" style="width:100%;margin-top:8px">${ico('star', 18)} Level up players</button>
       <button class="btn" data-act="market">${ico('users', 18)} Transfer Market</button>
     </div>
     <div class="section-title">This season</div>
@@ -147,6 +148,7 @@ function ClubScreen() {
   });
   $('#auto', el).addEventListener('click', () => { autoBuildClub(); Sfx.good(); ClubScreen(); });
   $('#sell', el).addEventListener('click', () => SellCards());
+  $('#lvup', el).addEventListener('click', () => LevelUp());
   const pb = $('#play', el); if (pb) pb.addEventListener('click', RivalsHub);
   $('#toRivals', el).addEventListener('click', () => (clubReady() ? RivalsHub() : toast('Fill all 12 spots first')));
   const rw = $('#rwd', el); if (rw) rw.addEventListener('click', openClubReward);
@@ -323,6 +325,38 @@ function openClubReward() {
   c.reward = null; Store.data.coins += amt; Store.save();
   Sfx.coin(); toast(`+${amt.toLocaleString()} coins`);
   App.clubSeg = 'packs'; goTab('club');
+}
+
+// ---- LEVEL UP: buy a level for LVL_COST coins. Max 3 levels per player, and dupes already count as levels.
+function LevelUp(q) {
+  App.g = null; q = q || '';
+  const seen = new Set(), rows = [];
+  ownedIds().map((id) => TE.PLAYERS[id]).sort((a, b) => b.r - a.r).forEach((p) => {
+    const k = personKey(p.id); if (seen.has(k)) return; seen.add(k);
+    if (!q || p.name.toLowerCase().includes(q.toLowerCase())) rows.push(p);
+  });
+  rows.sort((a, b) => (cardLevel(a.id) >= LVL_MAX) - (cardLevel(b.id) >= LVL_MAX) || b.r - a.r);
+  const el = go(`
+    <div class="topbar"><button class="icon-btn" id="back">${ico('back', 20)}</button><h2 class="d grow">Level up</h2>${coinsChip()}</div>
+    <p class="mute" style="font-weight:600;font-size:13px;margin:-4px 0 12px">Each level is <b>+1 rating</b> in My Club, up to <b>3 levels</b>. Every duplicate you pack is a free level, so a player you've packed 3 times is already level 2. Each extra level costs <b>${LVL_COST.toLocaleString()} coins</b>.</p>
+    <input class="field" id="q" placeholder="Search your players" value="${esc(q)}" style="width:100%;margin-bottom:10px">
+    <div class="sell-list">${rows.length ? rows.slice(0, 150).map((p) => {
+      const lv = cardLevel(p.id), max = lv >= LVL_MAX;
+      return `<div class="sell-row"><span class="sr-ovr ${tierOf(p.r)}">${p.r + lv}</span><div class="grow"><b>${esc(p.name)} <span class="sr-st">${'★'.repeat(lv)}<span style="opacity:.25">${'★'.repeat(LVL_MAX - lv)}</span></span></b><small>${p.pos} · ${TE.eraTag(p.era)} · base ${p.r}</small></div>
+        ${max ? '<span class="lmeta">MAX</span>' : `<button class="btn small ${Store.data.coins >= LVL_COST ? 'primary' : ''}" data-lv="${p.id}">${ico('coin', 14)} 75K</button>`}</div>`;
+    }).join('') : '<p class="mute center" style="font-weight:700">No players yet. Open some packs first.</p>'}</div>`);
+  $('#back', el).addEventListener('click', () => { App.clubSeg = 'club'; goTab('club'); });
+  let t = null;
+  $('#q', el).addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { LevelUp(e.target.value); const i = $('#q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); });
+  $$('[data-lv]', el).forEach((b) => b.addEventListener('click', () => {
+    const id = +b.dataset.lv, p = TE.PLAYERS[id], lv = cardLevel(id);
+    if (Store.data.coins < LVL_COST) { toast(`You need ${LVL_COST.toLocaleString()} coins (you have ${Store.data.coins.toLocaleString()}).`); return; }
+    modal(`<div class="center">${pcard(id, { stars: lv })}</div><h2 class="d center" style="margin-top:12px">Level up ${esc(p.name)}?</h2>
+      <p class="center mute" style="font-weight:600">Level ${lv} → <b>${lv + 1}</b> (plays as <b>${p.r + lv + 1}</b>) for <b>${LVL_COST.toLocaleString()} coins</b>.${lv + 1 >= LVL_MAX ? " That's the max." : ''}</p>
+      <div class="actions two"><button class="btn" data-close>Cancel</button><button class="btn primary" id="ok">Level up</button></div>`, (bg) => {
+      $('#ok', bg).addEventListener('click', () => { bg.remove(); const r = buyLevel(id); if (!r.ok) { toast(r.msg); return; } Sfx.achievement(); confetti(900); toast(`${p.name} is now level ${r.lv}!`); if (r.lv >= LVL_MAX) unlock('star3'); LevelUp(q); });
+    }, 'sheet');
+  }));
 }
 
 // ---- selling: turn cards you don't need into a few coins. Prices are low on purpose (a card sells for

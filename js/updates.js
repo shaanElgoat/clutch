@@ -5,6 +5,11 @@
 // Players see the new ones once, the next time they open the game, and can scroll back through
 // them from the Me tab. Keep it SHORT: a 2-4 word title and 1-3 lines of under 10 words each.
 const UPDATES = [
+  { id: 23, date: '2026-12-11', icon: 'star', title: 'Level up your players', items: [
+    'New in Club: Level up players. Each level is +1 rating in My Club, max 3 levels.',
+    'Every duplicate you pack is a free level. Extra levels cost 75,000 coins each.',
+    'Packed a player 3 times? He is already level 2, so you can buy 1 more.',
+  ] },
   { id: 22, date: '2026-12-10', icon: 'snow', title: 'The Frostbite Team', lineup: true, items: [
     'One player for every spot: the players on fire this season, now the best cards in CLUTCH (98 to 102).',
     'Brand-new cards: each starts at its own rating and gets +1 per extra copy, up to +3 (a maxed Purdy is 105).',
